@@ -1,0 +1,230 @@
+import { ArrowRight, Coffee, MessageSquareText, PackageCheck, Store } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { cmsInquiryInterests, type CmsInquiryInterest } from "@/lib/cms-types";
+import { submitCmsInquiry } from "@/lib/cms-server";
+
+const partnershipOptions = [
+  {
+    interest: "Wholesale & supply",
+    title: "Coffee supply",
+    detail: "Green, roasted and ground formats",
+    Icon: Coffee,
+  },
+  {
+    interest: "Retail distribution",
+    title: "Retail partnerships",
+    detail: "Distribution for your market",
+    Icon: Store,
+  },
+  {
+    interest: "Private label",
+    title: "Private label",
+    detail: "A considered fit for your brand",
+    Icon: PackageCheck,
+  },
+] as const;
+
+const responseSteps = [
+  ["01", "Share the essentials", "Tell us about your market and what you need."],
+  ["02", "Find the right fit", "Choose a coffee format that suits your goals."],
+  ["03", "Talk through next steps", "Our team will follow up by email."],
+] as const;
+
+export function PartnershipInquiry({
+  contactEmail,
+  compact = false,
+  initialInterest = cmsInquiryInterests[0],
+}: {
+  contactEmail: string;
+  compact?: boolean;
+  initialInterest?: CmsInquiryInterest;
+}) {
+  const [submitting, setSubmitting] = useState(false);
+  const [inquiryError, setInquiryError] = useState("");
+  const [inquirySent, setInquirySent] = useState(false);
+  const [interest, setInterest] = useState<CmsInquiryInterest>(initialInterest);
+
+  const submitInquiry = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    setSubmitting(true);
+    setInquiryError("");
+    setInquirySent(false);
+    try {
+      await submitCmsInquiry({
+        data: {
+          name: String(values.get("name") ?? ""),
+          email: String(values.get("email") ?? ""),
+          organization: String(values.get("organization") ?? ""),
+          country: String(values.get("country") ?? ""),
+          orderVolume: String(values.get("orderVolume") ?? ""),
+          interest,
+          message: String(values.get("message") ?? ""),
+        },
+      });
+      form.reset();
+      setInquirySent(true);
+    } catch (reason) {
+      setInquiryError(
+        reason instanceof Error
+          ? reason.message
+          : "Your inquiry could not be sent. Please try again.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <section
+      className={`partnership-layout ${compact ? "partnership-contact-layout" : ""}`}
+      id={compact ? undefined : "partnership-inquiry"}
+    >
+      <div className="partnership-copy">
+        <p className="section-kicker">{compact ? "Get in touch" : "Work with Ikamba"}</p>
+        <h2>
+          {compact
+            ? "Tell us how we can reach you."
+            : "From one conversation to a lasting coffee partnership."}
+        </h2>
+        <p>
+          {compact
+            ? "Share a few details and our team will be in touch."
+            : "Whether you need coffee supply, a retail format or a long-term distribution partner, our team will shape a clear next step around your market."}
+        </p>
+        {!compact && (
+          <div className="partnership-options" aria-label="Partnership opportunities">
+            {partnershipOptions.map(({ interest: option, title, detail, Icon }) => (
+              <button
+                type="button"
+                key={option}
+                className={`partnership-option ${interest === option ? "is-selected" : ""}`}
+                aria-pressed={interest === option}
+                onClick={() => setInterest(option)}
+              >
+                <Icon size={20} />
+                <strong>{title}</strong>
+                <span>{detail}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="partnership-next-steps">
+          <p>What happens next</p>
+          <ol>
+            {responseSteps.map(([number, title, description]) => (
+              <li key={number}>
+                <span>{number}</span>
+                <div>
+                  <strong>{title}</strong>
+                  <small>{description}</small>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+      <form
+        className={`contact-form ${compact ? "contact-form-compact" : ""}`}
+        onSubmit={(event) => void submitInquiry(event)}
+      >
+        <div className="contact-form-heading">
+          <span className="contact-form-icon">
+            <MessageSquareText size={19} aria-hidden="true" />
+          </span>
+          <div>
+            <p>{compact ? "GENERAL ENQUIRY" : "PARTNERSHIP ENQUIRY"}</p>
+            <h3>{compact ? "Tell us what you have in mind." : "Let's find the right fit."}</h3>
+            <span>Share a few details and our team will be in touch.</span>
+          </div>
+        </div>
+        <label>
+          Full name
+          <input name="name" required maxLength={120} placeholder="Your name" autoComplete="name" />
+        </label>
+        <label>
+          Work email
+          <input
+            name="email"
+            type="email"
+            required
+            maxLength={254}
+            placeholder="you@company.com"
+            autoComplete="email"
+          />
+        </label>
+        <label>
+          Company name {compact ? <span className="contact-field-optional">Optional</span> : null}
+          <input
+            name="organization"
+            required={!compact}
+            maxLength={160}
+            placeholder="Your company"
+            autoComplete="organization"
+          />
+        </label>
+        {!compact && (
+          <>
+            <label>
+              Country
+              <input
+                name="country"
+                required
+                maxLength={100}
+                placeholder="Your country"
+                autoComplete="country-name"
+              />
+            </label>
+            <label>
+              Estimated order volume <span className="contact-field-optional">Optional</span>
+              <input name="orderVolume" maxLength={120} placeholder="Share an estimate if known" />
+            </label>
+          </>
+        )}
+        <label>
+          {compact ? "How can we help?" : "Partnership interest"}
+          <select
+            name="interest"
+            value={interest}
+            onChange={(event) => {
+              const next = cmsInquiryInterests.find((option) => option === event.target.value);
+              if (next) setInterest(next);
+            }}
+          >
+            {cmsInquiryInterests.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="contact-form-message">
+          Message
+          <textarea
+            name="message"
+            rows={5}
+            required
+            minLength={10}
+            maxLength={4000}
+            placeholder="Tell us about your project"
+          />
+        </label>
+        {(inquiryError || inquirySent) && (
+          <p className={inquiryError ? "contact-error" : "contact-success"} role="status">
+            {inquiryError ||
+              "Thank you. Your message has reached the Ikamba team and is in the inquiry inbox."}
+          </p>
+        )}
+        <button type="submit" className="button-primary-new" disabled={submitting}>
+          {submitting ? "Sending…" : "Send inquiry"} <ArrowRight size={18} />
+        </button>
+        {contactEmail && (
+          <p className="contact-email-note">
+            Prefer email? <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
+          </p>
+        )}
+      </form>
+    </section>
+  );
+}

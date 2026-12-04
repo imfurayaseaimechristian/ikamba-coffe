@@ -1,0 +1,139 @@
+# Ikamba CMS deployment setup
+
+The public website reads published content from Cloudflare D1. CMS changes, media
+records, pages, sections, products, articles, testimonials, navigation, settings
+and team roles are stored persistently; uploaded image bytes are stored in R2.
+
+## Cloudflare resources
+
+In the Worker that serves this app, add these bindings using the exact binding
+names:
+
+| Binding        | Cloudflare resource |
+| -------------- | ------------------- |
+| `IKAMBA_DB`    | Your D1 database    |
+| `IKAMBA_MEDIA` | Your R2 bucket      |
+
+Apply the initial schema to the selected D1 database:
+
+```powershell
+npx wrangler d1 migrations apply <YOUR_D1_DATABASE_NAME> --remote --directory migrations
+```
+
+The first request seeds the existing Ikamba public-page and product content into
+an empty `cms_records` table. Do not delete the migration after applying it.
+Run the same migrations command after adding a migration. `0002_analytics.sql`
+creates the daily page-view table, `0003_inquiries.sql` creates the partnership
+inquiry inbox, and `0004_device_analytics.sql` adds the aggregated device
+breakdown. `0005_inquiry_business_details.sql` adds country and estimated
+order-volume fields to partnership inquiries.
+
+## Secure the CMS
+
+The admin supports a server-configured username and password. Configure all
+three values to enable it; the password and session-signing key must remain
+server-side secrets:
+
+| Worker setting       | Type     | Purpose                                      |
+| -------------------- | -------- | -------------------------------------------- |
+| `CMS_LOGIN_USERNAME` | Variable | Admin username                               |
+| `CMS_LOGIN_PASSWORD` | Secret   | Admin password                               |
+| `CMS_SESSION_SECRET` | Secret   | Signs the eight-hour, HttpOnly admin session |
+
+Set the username as a Worker variable in the Cloudflare dashboard. Add the
+password and a randomly generated session key as Worker secrets:
+
+```powershell
+npx wrangler secret put CMS_LOGIN_PASSWORD
+npx wrangler secret put CMS_SESSION_SECRET
+```
+
+Generate a session key locally with
+`node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`,
+then paste it only into the secret prompt. Use a password with at least 12
+characters and a session key with at least 32 bytes. Never commit credentials,
+place them in browser code, or send them in chat. Login attempts are
+rate-limited; sessions use a signed, Secure-on-HTTPS, SameSite=Lax, HttpOnly
+cookie.
+
+In local development, set `CMS_LOGIN_USERNAME`, `CMS_LOGIN_PASSWORD` and
+`CMS_SESSION_SECRET` in the environment before starting `npm run dev`. These
+values are read only by the server. Without all three values, existing local
+development access and Cloudflare Access authentication continue to work.
+
+Cloudflare Access remains supported when app-managed login is not configured.
+For Access, create a self-hosted application for `/admin` (include `/admin/*` if
+your policy uses path patterns) and set these non-secret Worker variables:
+
+- `CF_ACCESS_TEAM_DOMAIN`: your Access team domain, without `https://`.
+- `CF_ACCESS_AUD`: the application audience tag shown in Access.
+- `CMS_BOOTSTRAP_ADMIN`: the exact email address of the first administrator.
+
+The server validates the Cloudflare Access JWT signature, issuer, audience and
+expiration before looking up the account role. CMS mutations also enforce roles
+on the server; hiding a dashboard control is not used as authorization.
+
+## Gemini assistants
+
+Create a Gemini API key in Google AI Studio, then add it to the Worker as the
+secret `GEMINI_API_KEY` using the Cloudflare dashboard or:
+
+```powershell
+npx wrangler secret put GEMINI_API_KEY
+```
+
+Never put this key in browser code, `.env` files committed to source control, or
+chat messages. The admin writing assistant and public Ikamba assistant call
+Gemini only from the server. The public assistant is grounded in published site
+content, declines unrelated questions, and limits repeated requests. Until this
+secret is configured, the public assistant reports that it is unavailable rather
+than returning placeholder content.
+
+Optionally set `GEMINI_MODEL` as a Worker variable to override the default
+`gemini-2.5-flash` model.
+
+For local development, set `GEMINI_API_KEY` in the server process environment
+before starting `npm run dev`, then restart the preview. The key is read only by
+the server; do not use a `VITE_`-prefixed variable or put it in browser code.
+The admin AI writing page shows whether the key is configured. If it is missing,
+the public assistant will explain that it cannot connect instead of pretending
+to answer.
+
+## Local development
+
+When running `npm run dev` without an `IKAMBA_DB` binding, the admin uses a
+local, file-backed content store at `.local-cms/records.json`. It is initialized
+with the existing Ikamba content, persists edits across reloads, and drives the
+local website preview. This is for local development only; it does not publish
+to Cloudflare or sync with the production website.
+
+Local image uploads are saved under `.local-cms/media` and are available only in
+the local preview. In production, uploads require the Cloudflare D1 and R2
+bindings. AI assistants require the server-side `GEMINI_API_KEY`; without it,
+they report an explicit unavailable state rather than simulating generated
+content. In production, configure D1/R2 and secure `/admin` with app credentials
+or Cloudflare Access as described above.
+
+## Visit analytics
+
+The public site records one aggregated page-view increment per page navigation.
+The admin reports page views by day, top pages, and phone/tablet/desktop
+breakdowns for the latest 30 days. Device category is estimated from the
+viewport width at the time of the page view; the raw width, user agent, IP
+address, cookies and visitor profiles are not stored. These are page views, not
+deduplicated unique people. Older page views cannot be assigned a device.
+
+Apply migrations `0002_analytics.sql` and `0004_device_analytics.sql` to the
+production D1 database before enabling device analytics. Local development
+writes aggregates to `.local-cms/analytics.json` and upgrades existing version
+1 analytics files without discarding their page-view totals.
+
+## Partnership inquiries
+
+The public partnerships and contact forms store messages in the admin inquiry
+inbox. Partnership inquiries include country and optional estimated order
+volume. Local preview inquiries are saved to `.local-cms/inquiries.json`;
+production requires migrations `0003_inquiries.sql` and
+`0005_inquiry_business_details.sql`. The inbox is admin-only and includes
+search, status filters, status tracking, and a mail link for replying from your
+email client.
