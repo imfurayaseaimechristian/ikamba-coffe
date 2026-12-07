@@ -2,7 +2,8 @@
 
 The public website reads published content from Cloudflare D1. CMS changes, media
 records, pages, sections, products, articles, testimonials, navigation, settings
-and team roles are stored persistently; uploaded image bytes are stored in R2.
+and team roles are stored persistently; uploaded image and homepage-video bytes
+are stored in R2.
 
 ## Cloudflare resources
 
@@ -27,6 +28,18 @@ creates the daily page-view table, `0003_inquiries.sql` creates the partnership
 inquiry inbox, and `0004_device_analytics.sql` adds the aggregated device
 breakdown. `0005_inquiry_business_details.sql` adds country and estimated
 order-volume fields to partnership inquiries.
+
+The admin's **Pages → Home** editor controls the homepage hero. It supports up to
+six editable image slides or one uploaded MP4/WebM video (up to 15 MB), plus a
+poster image. Image slides advance every 4.5 seconds and pause for hover,
+keyboard focus, or reduced-motion preferences. The supplied Rwanda coffee
+photographs are available as built-in image choices and are also used in the
+editorial sections throughout the site. Production uploads require both D1 and
+the `IKAMBA_MEDIA` R2 binding. Image slides use the existing 4 MB image limit.
+
+The About page is available from the main navigation and can be edited in
+**Pages** and **Sections**. Existing local and D1 content stores add the About
+page and its navigation link without replacing other saved page content.
 
 ## Secure the CMS
 
@@ -107,9 +120,10 @@ with the existing Ikamba content, persists edits across reloads, and drives the
 local website preview. This is for local development only; it does not publish
 to Cloudflare or sync with the production website.
 
-Local image uploads are saved under `.local-cms/media` and are available only in
-the local preview. In production, uploads require the Cloudflare D1 and R2
-bindings. AI assistants require the server-side `GEMINI_API_KEY`; without it,
+Local image and homepage-video uploads are saved under `.local-cms/media` and
+are available only in the local preview. In production, uploads require the
+Cloudflare D1 and R2 bindings. AI assistants require the server-side
+`GEMINI_API_KEY`; without it,
 they report an explicit unavailable state rather than simulating generated
 content. In production, configure D1/R2 and secure `/admin` with app credentials
 or Cloudflare Access as described above.

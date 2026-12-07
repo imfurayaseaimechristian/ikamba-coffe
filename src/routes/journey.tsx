@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Bean, Coffee, PackageCheck, Sprout } from "lucide-react";
+import "@/journey.css";
+
 import {
   PageContentSections,
   RouteUnavailable,
@@ -9,7 +11,13 @@ import {
 import { getCmsImageUrl } from "@/lib/cms-media";
 import heroImage from "@/assets/ikamba-hero.jpg";
 import roastImage from "@/assets/ikamba-roast.jpg";
-import { getRecordLines, getRecordText } from "@/lib/cms-types";
+import {
+  getInternalRecordHref,
+  getManagedSection,
+  getManagedSectionGroup,
+  getRecordLines,
+  getRecordText,
+} from "@/lib/cms-types";
 import { getPublicCmsData } from "@/lib/cms-server";
 
 export const Route = createFileRoute("/journey")({
@@ -43,38 +51,10 @@ function JourneyPage() {
     "From crop to final pack.\nOne connected standard.",
   );
   const heroImageUrl = getCmsImageUrl(page.data["heroImage"]) ?? heroImage;
-  const steps = [
-    {
-      n: "01",
-      icon: Sprout,
-      title: "Harvesting",
-      text: "Coffee begins at origin. Harvest timing and methods vary by farm and lot.",
-    },
-    {
-      n: "02",
-      icon: Bean,
-      title: "Processing",
-      text: "After harvest, coffee is processed to prepare the bean for drying. Ask Ikamba about current lot methods.",
-    },
-    {
-      n: "03",
-      icon: Bean,
-      title: "Drying & quality",
-      text: "Drying and quality checks are important steps between harvest and the finished coffee.",
-    },
-    {
-      n: "04",
-      icon: Coffee,
-      title: "Roasting",
-      text: "Roasting prepares coffee for its finished format. Profiles and availability are confirmed with Ikamba.",
-    },
-    {
-      n: "05",
-      icon: PackageCheck,
-      title: "Packaging & delivery",
-      text: "Coffee is prepared for its intended market. Contact Ikamba for current formats and supply options.",
-    },
-  ];
+  const steps = getManagedSectionGroup(cms.sections, "/journey", "journey-steps");
+  const precision = getManagedSection(cms.sections, "journey-precision");
+  const next = getManagedSection(cms.sections, "journey-next");
+  const stepIcons = { Sprout, Bean, Coffee, PackageCheck };
   return (
     <main className="site-page inner-page">
       <SiteHeader navigation={cms.navigation} />
@@ -90,39 +70,50 @@ function JourneyPage() {
           </h1>
         </div>
       </section>
-      <section className="journey-timeline">
-        {steps.map(({ n, icon: Icon, title, text }) => (
-          <article key={n}>
-            <div className="timeline-marker">
-              <span>{n}</span>
-              <Icon size={22} />
-            </div>
-            <h2>{title}</h2>
-            <p>{text}</p>
-          </article>
-        ))}
-      </section>
-      <section className="split-feature">
-        <img src={roastImage} alt="Fresh coffee roasting" />
-        <div>
-          <p className="section-kicker">Precision with purpose</p>
-          <h2>Every decision protects the character of the bean.</h2>
-          <p>
-            Our process connects production disciplines so quality is not lost between the farm and
-            the final cup.
-          </p>
-          <Link to="/coffee" className="text-link">
-            See coffee formats <ArrowRight size={17} />
-          </Link>
-        </div>
-      </section>
+      {steps.length > 0 && (
+        <section className="journey-timeline">
+          {steps.map((step) => {
+            const Icon = stepIcons[String(step.data["icon"]) as keyof typeof stepIcons] ?? Bean;
+            return (
+              <article key={step.id}>
+                <div className="timeline-marker">
+                  <span>{getRecordText(step, "number", "")}</span>
+                  <Icon size={22} />
+                </div>
+                <h2>{getRecordText(step, "title", "")}</h2>
+                <p>{getRecordText(step, "body", "")}</p>
+              </article>
+            );
+          })}
+        </section>
+      )}
+      {precision && (
+        <section className="split-feature journey-precision-feature">
+          <img
+            src={getCmsImageUrl(precision.data["imageUrl"]) ?? roastImage}
+            alt={getRecordText(precision, "imageAlt", "Fresh coffee roasting")}
+          />
+          <div>
+            <p className="section-kicker">{getRecordText(precision, "eyebrow", "")}</p>
+            <h2>{getRecordText(precision, "title", "")}</h2>
+            <p>{getRecordText(precision, "body", "")}</p>
+            <Link to="/coffee" className="text-link">
+              {getRecordText(precision, "linkText", "See coffee formats")} <ArrowRight size={17} />
+            </Link>
+          </div>
+        </section>
+      )}
       <PageContentSections sections={cms.sections} pageSlug="/journey" />
-      <section className="next-page-band">
-        <p>Ready for every destination</p>
-        <Link to="/coffee">
-          Explore our coffee <ArrowRight size={20} />
-        </Link>
-      </section>
+      {next && (
+        <section className="next-page-band journey-next-page-band">
+          <div className="next-page-band-content">
+            <p>{getRecordText(next, "eyebrow", "")}</p>
+            <a href={getInternalRecordHref(next, "linkUrl", "/coffee")}>
+              {getRecordText(next, "title", "")} <ArrowRight size={20} />
+            </a>
+          </div>
+        </section>
+      )}
       <SiteFooter navigation={cms.navigation} settingsRecord={cms.settings} />
     </main>
   );

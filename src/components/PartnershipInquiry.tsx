@@ -30,14 +30,25 @@ const responseSteps = [
   ["03", "Talk through next steps", "Our team will follow up by email."],
 ] as const;
 
+export type PartnershipInquiryContent = {
+  eyebrow?: string;
+  title?: string;
+  body?: string;
+  formEyebrow?: string;
+  formTitle?: string;
+  formBody?: string;
+};
+
 export function PartnershipInquiry({
   contactEmail,
   compact = false,
   initialInterest = cmsInquiryInterests[0],
+  content,
 }: {
   contactEmail: string;
   compact?: boolean;
   initialInterest?: CmsInquiryInterest;
+  content?: PartnershipInquiryContent;
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [inquiryError, setInquiryError] = useState("");
@@ -82,16 +93,20 @@ export function PartnershipInquiry({
       id={compact ? undefined : "partnership-inquiry"}
     >
       <div className="partnership-copy">
-        <p className="section-kicker">{compact ? "Get in touch" : "Work with Ikamba"}</p>
+        <p className="section-kicker">
+          {content?.eyebrow || (compact ? "Get in touch" : "Work with Ikamba")}
+        </p>
         <h2>
-          {compact
-            ? "Tell us how we can reach you."
-            : "From one conversation to a lasting coffee partnership."}
+          {content?.title ||
+            (compact
+              ? "Tell us how we can reach you."
+              : "From one conversation to a lasting coffee partnership.")}
         </h2>
         <p>
-          {compact
-            ? "Share a few details and our team will be in touch."
-            : "Whether you need coffee supply, a retail format or a long-term distribution partner, our team will shape a clear next step around your market."}
+          {content?.body ||
+            (compact
+              ? "Share a few details and our team will be in touch."
+              : "Whether you need coffee supply, a retail format or a long-term distribution partner, our team will shape a clear next step around your market.")}
         </p>
         {!compact && (
           <div className="partnership-options" aria-label="Partnership opportunities">
@@ -134,9 +149,12 @@ export function PartnershipInquiry({
             <MessageSquareText size={19} aria-hidden="true" />
           </span>
           <div>
-            <p>{compact ? "GENERAL ENQUIRY" : "PARTNERSHIP ENQUIRY"}</p>
-            <h3>{compact ? "Tell us what you have in mind." : "Let's find the right fit."}</h3>
-            <span>Share a few details and our team will be in touch.</span>
+            <p>{content?.formEyebrow || (compact ? "GENERAL ENQUIRY" : "PARTNERSHIP ENQUIRY")}</p>
+            <h3>
+              {content?.formTitle ||
+                (compact ? "Tell us what you have in mind." : "Let's find the right fit.")}
+            </h3>
+            <span>{content?.formBody || "Share a few details and our team will be in touch."}</span>
           </div>
         </div>
         <label>

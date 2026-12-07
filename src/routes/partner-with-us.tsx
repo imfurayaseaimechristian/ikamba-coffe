@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PartnershipInquiry } from "@/components/PartnershipInquiry";
-import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
+import { PageContentSections, SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { getPublicCmsData } from "@/lib/cms-server";
-import { getRecordText } from "@/lib/cms-types";
+import { getManagedSection, getRecordText } from "@/lib/cms-types";
 
 export const Route = createFileRoute("/partner-with-us")({
   loader: () => getPublicCmsData(),
@@ -29,15 +29,33 @@ function PartnerWithUsPage() {
     "contactEmail",
     "info@ikambacoffee.com",
   );
+  const heading = getManagedSection(cms.sections, "partner-with-us-heading");
+  const inquiry = getManagedSection(cms.sections, "partner-with-us-inquiry");
 
   return (
     <main className="site-page inner-page partner-with-us-page">
       <SiteHeader navigation={cms.navigation} />
-      <section className="partner-with-us-heading">
-        <p className="section-kicker">Partner with Ikamba</p>
-        <h1>Let's start a conversation.</h1>
-      </section>
-      <PartnershipInquiry contactEmail={contactEmail} compact />
+      {heading && (
+        <section className="partner-with-us-heading">
+          <p className="section-kicker">{getRecordText(heading, "eyebrow", "")}</p>
+          <h1>{getRecordText(heading, "title", "")}</h1>
+        </section>
+      )}
+      {inquiry && (
+        <PartnershipInquiry
+          contactEmail={contactEmail}
+          compact
+          content={{
+            eyebrow: getRecordText(inquiry, "eyebrow", ""),
+            title: getRecordText(inquiry, "title", ""),
+            body: getRecordText(inquiry, "body", ""),
+            formEyebrow: getRecordText(inquiry, "formEyebrow", ""),
+            formTitle: getRecordText(inquiry, "formTitle", ""),
+            formBody: getRecordText(inquiry, "formBody", ""),
+          }}
+        />
+      )}
+      <PageContentSections sections={cms.sections} pageSlug="/partner-with-us" />
       <SiteFooter navigation={cms.navigation} settingsRecord={cms.settings} />
     </main>
   );

@@ -13,12 +13,14 @@ const defaultLinks = [
   { label: "Origin", to: "/origin" },
   { label: "Journey", to: "/journey" },
   { label: "Coffee", to: "/coffee" },
+  { label: "About", to: "/about" },
   { label: "Partnerships", to: "/partnerships" },
 ] as const;
 const allowedHrefs = [
   "/origin",
   "/journey",
   "/coffee",
+  "/about",
   "/partnerships",
   "/partner-with-us",
 ] as const;
@@ -230,8 +232,75 @@ export function PageContentSections({
   sections: CmsRecord[];
   pageSlug: string;
 }) {
+  const defaultImages: Record<string, string> = {
+    "home-origin-story": "/images/coffee/rwanda-coffee-hills.jpg",
+    "home-coffee-formats": "/images/coffee/coffee-cherry-sorting.jpg",
+    "origin-growing-conditions": "/images/coffee/rwanda-coffee-hills.jpg",
+    "origin-people-and-harvest": "/images/coffee/rwanda-coffee-harvest.jpg",
+    "origin-careful-selection": "/images/coffee/coffee-cherry-sorting.jpg",
+    "journey-connected-craft": "/images/coffee/coffee-cherry-sorting.jpg",
+    "journey-ready-for-market": "/images/coffee/rwanda-drying-beds.jpg",
+    "journey-cherry-to-bean": "/images/coffee/coffee-cherries-hands.jpg",
+    "coffee-choose-a-format": "/images/coffee/rwanda-coffee-harvest.jpg",
+    "coffee-market-ready": "/images/coffee/coffee-cherry-sorting.jpg",
+    "coffee-from-origin-to-format": "/images/coffee/rwanda-drying-beds.jpg",
+    "partnerships-market-fit": "/images/coffee/coffee-cherry-sorting.jpg",
+    "partnerships-origin-connection": "/images/coffee/rwanda-coffee-hills.jpg",
+    "partnerships-built-on-clarity": "/images/coffee/rwanda-drying-beds.jpg",
+    "partner-with-us-what-to-share": "/images/coffee/coffee-cherries-hands.jpg",
+    "partner-with-us-next-steps": "/images/coffee/rwanda-coffee-harvest.jpg",
+    "partner-with-us-how-we-respond": "/images/coffee/rwanda-drying-beds.jpg",
+    "about-why-origin": "/images/coffee/rwanda-coffee-hills.jpg",
+    "about-people-and-care": "/images/coffee/coffee-cherry-sorting.jpg",
+    "about-made-to-be-shared": "/images/coffee/rwanda-drying-beds.jpg",
+  };
+  const defaultImageAltTexts: Record<string, string> = {
+    "home-origin-story": "Coffee plants growing across Rwanda's green hills",
+    "home-coffee-formats": "Coffee cherries being sorted after harvest",
+    "origin-growing-conditions": "Coffee plants growing across Rwanda's green hills",
+    "origin-people-and-harvest": "Coffee cherries gathered after harvest in Rwanda",
+    "origin-careful-selection": "Coffee cherries being sorted by hand",
+    "journey-connected-craft": "Coffee cherries being sorted with care",
+    "journey-ready-for-market": "Coffee drying on raised beds in Rwanda",
+    "journey-cherry-to-bean": "Freshly picked coffee cherries held carefully at harvest",
+    "coffee-choose-a-format": "Rwandan coffee cherries gathered for harvest",
+    "coffee-market-ready": "Coffee cherries being sorted before preparation",
+    "coffee-from-origin-to-format": "Coffee carefully laid out to dry after harvest",
+    "partnerships-market-fit": "Coffee cherries being sorted for partner markets",
+    "partnerships-origin-connection": "Coffee plants growing across Rwanda's green hills",
+    "partnerships-built-on-clarity": "Coffee drying at a Rwandan coffee station",
+    "partner-with-us-what-to-share": "Freshly picked coffee cherries held carefully at harvest",
+    "partner-with-us-next-steps": "Coffee cherries gathered after harvest in Rwanda",
+    "partner-with-us-how-we-respond": "Coffee beds prepared for the next stage of processing",
+    "about-why-origin": "Green coffee plants following the hills of Rwanda",
+    "about-people-and-care": "Coffee cherries being sorted by hand after harvest",
+    "about-made-to-be-shared": "Coffee drying in the open air on raised beds in Rwanda",
+  };
+  const defaultLayouts: Record<string, string> = {
+    "home-origin-story": "editorial",
+    "home-coffee-formats": "reverse",
+    "origin-growing-conditions": "feature",
+    "origin-people-and-harvest": "reverse",
+    "origin-careful-selection": "panel",
+    "journey-connected-craft": "panel",
+    "journey-ready-for-market": "feature",
+    "journey-cherry-to-bean": "editorial",
+    "coffee-choose-a-format": "reverse",
+    "coffee-market-ready": "panel",
+    "coffee-from-origin-to-format": "feature",
+    "partnerships-market-fit": "editorial",
+    "partnerships-origin-connection": "panel",
+    "partnerships-built-on-clarity": "reverse",
+    "partner-with-us-what-to-share": "panel",
+    "partner-with-us-next-steps": "editorial",
+    "partner-with-us-how-we-respond": "feature",
+    "about-why-origin": "feature",
+    "about-people-and-care": "editorial",
+    "about-made-to-be-shared": "panel",
+  };
+  const supportedLayouts = ["split", "reverse", "feature", "editorial", "panel"] as const;
   const visibleSections = sections
-    .filter((section) => section.data["pageSlug"] === pageSlug)
+    .filter((section) => section.data["pageSlug"] === pageSlug && section.data["managed"] !== true)
     .sort((left, right) => {
       const leftOrder =
         typeof left.data["position"] === "number" ? left.data["position"] : Number.MAX_SAFE_INTEGER;
@@ -245,13 +314,36 @@ export function PageContentSections({
   return (
     <>
       {visibleSections.map((section) => {
-        const image = getCmsImageUrl(section.data["imageUrl"]);
+        const savedImage = getCmsImageUrl(section.data["imageUrl"]);
+        const image = savedImage ?? defaultImages[section.slug];
+        const savedImageAlt =
+          typeof section.data["imageAlt"] === "string" ? section.data["imageAlt"] : "";
+        const imageAlt = savedImage
+          ? savedImageAlt
+          : (defaultImageAltTexts[section.slug] ?? savedImageAlt);
         const title =
           typeof section.data["title"] === "string" ? section.data["title"] : section.slug;
         const body = typeof section.data["body"] === "string" ? section.data["body"] : "";
+        const savedLayout = section.data["layout"];
+        const layout =
+          typeof savedLayout === "string" &&
+          supportedLayouts.some((supportedLayout) => supportedLayout === savedLayout)
+            ? savedLayout
+            : (defaultLayouts[section.slug] ?? "split");
+        const imageCredit =
+          typeof section.data["imageCredit"] === "string" ? section.data["imageCredit"] : "";
         return (
-          <section className="cms-public-section" key={section.id}>
-            {image && <img src={image} alt="" loading="lazy" />}
+          <section
+            className={`cms-public-section cms-layout-${layout}${image ? "" : " cms-no-image"}`}
+            data-section-slug={section.slug}
+            key={section.id}
+          >
+            {image && (
+              <figure>
+                <img src={image} alt={imageAlt} loading="lazy" />
+                {imageCredit && <figcaption>{imageCredit}</figcaption>}
+              </figure>
+            )}
             <div>
               {typeof section.data["eyebrow"] === "string" && (
                 <p className="section-kicker">{section.data["eyebrow"]}</p>

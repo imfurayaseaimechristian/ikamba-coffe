@@ -7,14 +7,16 @@ const contentTypes = {
   png: "image/png",
   webp: "image/webp",
   avif: "image/avif",
+  mp4: "video/mp4",
+  webm: "video/webm",
 } as const;
 
 function isMediaKey(key: string): key is `${string}.${keyof typeof contentTypes}` {
-  return /^[\da-f-]{36}\.(jpg|png|webp|avif)$/i.test(key);
+  return /^[\da-f-]{36}\.(jpg|png|webp|avif|mp4|webm)$/i.test(key);
 }
 
 export async function saveLocalMedia(key: string, bytes: Uint8Array) {
-  if (!isMediaKey(key)) throw new Error("Invalid image key.");
+  if (!isMediaKey(key)) throw new Error("Invalid media key.");
   await mkdir(mediaDirectory, { recursive: true });
   const destination = join(mediaDirectory, key);
   const temporary = `${destination}.${crypto.randomUUID()}.tmp`;
@@ -23,18 +25,11 @@ export async function saveLocalMedia(key: string, bytes: Uint8Array) {
 }
 
 export async function getLocalMedia(key: string) {
-  if (!isMediaKey(key)) throw new Error("Invalid image key.");
+  if (!isMediaKey(key)) throw new Error("Invalid media key.");
   try {
     const bytes = await readFile(join(mediaDirectory, key));
     const extension = key.slice(key.lastIndexOf(".") + 1).toLowerCase();
-    const contentType =
-      extension === "jpg"
-        ? contentTypes.jpg
-        : extension === "png"
-          ? contentTypes.png
-          : extension === "webp"
-            ? contentTypes.webp
-            : contentTypes.avif;
+    const contentType = contentTypes[extension as keyof typeof contentTypes];
     return {
       body: new Blob([new Uint8Array(bytes)]).stream(),
       httpMetadata: { contentType },
@@ -48,7 +43,7 @@ export async function getLocalMedia(key: string) {
 }
 
 export async function deleteLocalMedia(key: string) {
-  if (!isMediaKey(key)) throw new Error("Invalid image key.");
+  if (!isMediaKey(key)) throw new Error("Invalid media key.");
   try {
     await unlink(join(mediaDirectory, key));
   } catch (error) {

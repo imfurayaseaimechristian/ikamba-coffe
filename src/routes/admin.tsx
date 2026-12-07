@@ -39,7 +39,8 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import "@/cms.css";
-import { getCmsImageUrl } from "@/lib/cms-media";
+import { getCmsImageUrl, getCmsVideoUrl } from "@/lib/cms-media";
+import { defaultHomeHeroSlides, getHomeHeroSlides, type HomeHeroSlide } from "@/lib/cms-home-hero";
 import heroImage from "@/assets/ikamba-hero.jpg";
 import farmImage from "@/assets/ikamba-farm.jpg";
 import roastImage from "@/assets/ikamba-roast.jpg";
@@ -48,7 +49,7 @@ import goldenOliveVine from "@/assets/golden-olive-vine.webp";
 import officialDarkLogo from "@/assets/official-logo-dark.png";
 import officialLightLogo from "@/assets/official-logo-light.png";
 import {
-  deleteCmsImage,
+  deleteCmsMedia,
   deleteCmsRecord,
   generateCmsContent,
   getCmsAnalytics,
@@ -59,6 +60,7 @@ import {
   saveCmsRecord,
   updateCmsInquiryStatus,
   uploadCmsImage,
+  uploadCmsVideo,
 } from "@/lib/cms-server";
 import {
   isCmsJson,
@@ -82,16 +84,77 @@ type EditableCmsRecord = Omit<CmsRecord, "collection"> & {
 type BuiltInImage = { name: string; url: string };
 
 const builtInImages: BuiltInImage[] = [
+  { name: "Coffee cherries at harvest", url: "/images/coffee/coffee-cherries-hands.jpg" },
+  { name: "Rwanda coffee hills", url: "/images/coffee/rwanda-coffee-hills.jpg" },
+  { name: "Rwandan drying beds", url: "/images/coffee/rwanda-drying-beds.jpg" },
+  { name: "Coffee cherry sorting", url: "/images/coffee/coffee-cherry-sorting.jpg" },
+  { name: "Rwanda coffee harvest", url: "/images/coffee/rwanda-coffee-harvest.jpg" },
   { name: "Rwanda coffee hero", url: heroImage },
   { name: "Coffee farm", url: farmImage },
   { name: "Coffee roasting", url: roastImage },
   { name: "Ikamba coffee package", url: packageImage },
   { name: "Golden olive botanical pattern", url: goldenOliveVine },
+  { name: "Ikamba leaf artwork", url: "/images/about/ikamba-leaf-pattern.png" },
   { name: "Ikamba dark logo", url: officialDarkLogo },
   { name: "Ikamba light logo", url: officialLightLogo },
 ];
 
+function getDefaultHeroImage(index: number) {
+  return defaultHomeHeroSlides[index % defaultHomeHeroSlides.length]!.imageUrl;
+}
+
+function readFileAsBase64(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("The selected file could not be read."));
+    reader.onload = () => {
+      if (typeof reader.result !== "string") {
+        reject(new Error("The selected file could not be read."));
+        return;
+      }
+      const separator = reader.result.indexOf(",");
+      if (separator < 0) {
+        reject(new Error("The selected file could not be read."));
+        return;
+      }
+      resolve(reader.result.slice(separator + 1));
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function getDefaultRecordImage(record: CmsRecord, field: string): string | undefined {
+  if (record.collection === "sections" && field === "imageUrl") {
+    const sectionImages: Record<string, string> = {
+      "home-overview-origin": farmImage,
+      "home-about": "/images/coffee/rwanda-coffee-hills.jpg",
+      "home-process": roastImage,
+      "home-market": packageImage,
+      "journey-precision": roastImage,
+      "coffee-cta": packageImage,
+      "home-origin-story": "/images/coffee/rwanda-coffee-hills.jpg",
+      "home-coffee-formats": "/images/coffee/coffee-cherry-sorting.jpg",
+      "origin-growing-conditions": "/images/coffee/rwanda-coffee-hills.jpg",
+      "origin-people-and-harvest": "/images/coffee/rwanda-coffee-harvest.jpg",
+      "origin-careful-selection": "/images/coffee/coffee-cherry-sorting.jpg",
+      "journey-connected-craft": "/images/coffee/coffee-cherry-sorting.jpg",
+      "journey-ready-for-market": "/images/coffee/rwanda-drying-beds.jpg",
+      "journey-cherry-to-bean": "/images/coffee/coffee-cherries-hands.jpg",
+      "coffee-choose-a-format": "/images/coffee/rwanda-coffee-harvest.jpg",
+      "coffee-market-ready": "/images/coffee/coffee-cherry-sorting.jpg",
+      "coffee-from-origin-to-format": "/images/coffee/rwanda-drying-beds.jpg",
+      "partnerships-market-fit": "/images/coffee/coffee-cherry-sorting.jpg",
+      "partnerships-origin-connection": "/images/coffee/rwanda-coffee-hills.jpg",
+      "partnerships-built-on-clarity": "/images/coffee/rwanda-drying-beds.jpg",
+      "partner-with-us-what-to-share": "/images/coffee/coffee-cherries-hands.jpg",
+      "partner-with-us-next-steps": "/images/coffee/rwanda-coffee-harvest.jpg",
+      "partner-with-us-how-we-respond": "/images/coffee/rwanda-drying-beds.jpg",
+      "about-why-origin": "/images/coffee/rwanda-coffee-hills.jpg",
+      "about-people-and-care": "/images/coffee/coffee-cherry-sorting.jpg",
+      "about-made-to-be-shared": "/images/coffee/rwanda-drying-beds.jpg",
+    };
+    return sectionImages[record.slug];
+  }
   if (record.collection === "pages" && field === "heroImage") {
     const pageImages: Record<string, string> = {
       "/": heroImage,
@@ -99,6 +162,7 @@ function getDefaultRecordImage(record: CmsRecord, field: string): string | undef
       "/journey": heroImage,
       "/coffee": roastImage,
       "/partnerships": packageImage,
+      "/about": "/images/coffee/coffee-cherries-hands.jpg",
     };
     return pageImages[record.slug];
   }
@@ -139,7 +203,7 @@ const navigation: { id: Section; label: string; icon: LucideIcon; group: string 
   { id: "analytics", label: "Visit analytics", icon: TrendingUp, group: "Workspace" },
   { id: "inquiries", label: "Inquiry inbox", icon: Inbox, group: "Workspace" },
   { id: "pages", label: "Pages", icon: FileText, group: "Content" },
-  { id: "sections", label: "Sections", icon: PanelTop, group: "Content" },
+  { id: "sections", label: "Page sections", icon: PanelTop, group: "Content" },
   { id: "products", label: "Products", icon: Package, group: "Content" },
   { id: "articles", label: "Articles", icon: FileText, group: "Content" },
   { id: "testimonials", label: "Testimonials", icon: Star, group: "Content" },
@@ -153,7 +217,7 @@ const navigation: { id: Section; label: string; icon: LucideIcon; group: string 
 
 const collectionLabels: Record<CmsCollection, string> = {
   pages: "Page",
-  sections: "Section",
+  sections: "Page section",
   products: "Product",
   articles: "Article",
   testimonials: "Testimonial",
@@ -167,6 +231,12 @@ function titleOf(record: CmsRecord) {
   for (const field of ["title", "name", "email", "label"]) {
     const value = record.data[field];
     if (typeof value === "string" && value.trim()) return value;
+  }
+  if (record.collection === "sections" && record.data["managed"] === true) {
+    return record.slug
+      .split("-")
+      .map((word) => word.replace(/^./, (letter) => letter.toUpperCase()))
+      .join(" ");
   }
   return record.slug;
 }
@@ -425,11 +495,13 @@ function AdminPage() {
       });
       updateRecord(saved);
       setNotice(
-        saved.status === "published"
-          ? storage === "local"
-            ? "Published to your local website preview."
-            : "Saved and published to the live website."
-          : "Draft saved.",
+        saved.collection === "sections" && saved.status !== "published"
+          ? "Section hidden. Publish it to restore it to the website."
+          : saved.status === "published"
+            ? storage === "local"
+              ? "Published to your local website preview."
+              : "Saved and published to the live website."
+            : "Draft saved.",
       );
       await router.invalidate();
     } catch (reason) {
@@ -440,13 +512,20 @@ function AdminPage() {
   };
 
   const remove = async (record: CmsRecord) => {
+    if (record.collection === "sections") {
+      await save({
+        ...record,
+        status: record.status === "published" ? "draft" : "published",
+      });
+      return;
+    }
     const label = titleOf(record);
     if (!window.confirm(`Permanently delete "${label}"? This cannot be undone.`)) return;
     setSaving(true);
     setError("");
     try {
       if (record.collection === "media") {
-        await deleteCmsImage({ data: { id: record.id } });
+        await deleteCmsMedia({ data: { id: record.id } });
       } else {
         await deleteCmsRecord({ data: { id: record.id, collection: record.collection } });
       }
@@ -485,18 +564,7 @@ function AdminPage() {
     setSaving(true);
     setError("");
     try {
-      const base64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error("The selected image could not be read."));
-        reader.onload = () => {
-          if (typeof reader.result !== "string") {
-            reject(new Error("The selected image could not be read."));
-            return;
-          }
-          resolve(reader.result.slice(reader.result.indexOf(",") + 1));
-        };
-        reader.readAsDataURL(file);
-      });
+      const base64 = await readFileAsBase64(file);
       const saved = await uploadCmsImage({
         data: {
           name: file.name,
@@ -517,6 +585,45 @@ function AdminPage() {
       );
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The image could not be uploaded.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const uploadVideo = async (
+    event: ChangeEvent<HTMLInputElement>,
+    onUploaded?: (url: string) => void,
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.type !== "video/mp4" && file.type !== "video/webm") {
+      setError("Choose an MP4 or WebM video.");
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      setError("Videos must be 15 MB or smaller.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const saved = await uploadCmsVideo({
+        data: {
+          name: file.name,
+          contentType: file.type,
+          base64: await readFileAsBase64(file),
+        },
+      });
+      const uploadedUrl = saved.data["url"];
+      if (typeof uploadedUrl !== "string") {
+        throw new Error("The uploaded video did not return a usable URL.");
+      }
+      updateRecord(saved);
+      onUploaded?.(uploadedUrl);
+      setNotice("Video uploaded and selected for the homepage.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The video could not be uploaded.");
     } finally {
       setSaving(false);
     }
@@ -761,6 +868,7 @@ function AdminPage() {
               activeRecord={activeRecord}
               busy={saving}
               onUpload={upload}
+              onUploadVideo={uploadVideo}
               onSelect={setActiveId}
               onCreate={() =>
                 create(currentCollection, section === "partners" ? "partner" : "testimonial")
@@ -781,7 +889,7 @@ function sectionDescription(section: Section) {
     pages: "Edit page messaging, publication status and search metadata.",
     analytics: "Compare aggregated page views over 7, 30 or 90 days.",
     inquiries: "Review partnership messages and keep follow-up status up to date.",
-    sections: "Add and publish content sections on the homepage or any page.",
+    sections: "Edit, reorder, publish or hide each public page section and its images.",
     products: "Manage the coffee formats and descriptions shown to visitors.",
     articles: "Create and publish news, stories and editorial content.",
     testimonials:
@@ -925,6 +1033,13 @@ function Overview({
             <span>
               <FileText size={17} />
               Edit a page
+            </span>
+            <ChevronRight size={16} />
+          </button>
+          <button type="button" onClick={() => onSelect("sections")}>
+            <span>
+              <PanelTop size={17} />
+              Organize page sections
             </span>
             <ChevronRight size={16} />
           </button>
@@ -1548,6 +1663,7 @@ function CollectionEditor({
   activeRecord,
   busy,
   onUpload,
+  onUploadVideo,
   onSelect,
   onCreate,
   onUpdate,
@@ -1563,19 +1679,41 @@ function CollectionEditor({
   activeRecord: CmsRecord | null;
   busy: boolean;
   onUpload: (event: ChangeEvent<HTMLInputElement>, onUploaded?: (url: string) => void) => void;
+  onUploadVideo: (event: ChangeEvent<HTMLInputElement>, onUploaded?: (url: string) => void) => void;
   onSelect: (id: string) => void;
   onCreate: () => void;
   onUpdate: (record: CmsRecord) => void;
   onSave: (record: CmsRecord) => void;
   onDelete: (record: CmsRecord) => void;
 }) {
+  const [pageFilter, setPageFilter] = useState("all");
   const canCreate = collection !== "navigation" && collection !== "settings";
+  const pageSlugs =
+    collection === "sections"
+      ? [...new Set(records.map((record) => String(record.data["pageSlug"] ?? "/")))].sort()
+      : [];
+  const visibleRecords =
+    collection === "sections" && pageFilter !== "all"
+      ? records.filter((record) => String(record.data["pageSlug"] ?? "/") === pageFilter)
+      : records;
+  const pageLabel = (slug: string) =>
+    slug === "/"
+      ? "Home"
+      : slug
+          .split("/")
+          .filter(Boolean)
+          .map((part) => part.replace(/-/g, " ").replace(/^./, (letter) => letter.toUpperCase()))
+          .join(" / ");
   return (
     <div className="cms-editor-layout">
       <aside className="cms-record-list">
         <div className="cms-record-list-head">
           <strong>
-            {labelOverride ? `${labelOverride}s` : `${collectionLabels[collection]}s`}
+            {labelOverride
+              ? `${labelOverride}s`
+              : collection === "sections"
+                ? "Page sections"
+                : `${collectionLabels[collection]}s`}
           </strong>
           {canCreate && (
             <button
@@ -1588,8 +1726,32 @@ function CollectionEditor({
             </button>
           )}
         </div>
-        {records.length ? (
-          records.map((record) => (
+        {collection === "sections" && (
+          <>
+            <label className="cms-field cms-page-section-filter">
+              <span>Filter by page</span>
+              <select
+                value={pageFilter}
+                onChange={(event) => {
+                  setPageFilter(event.target.value);
+                  onSelect("");
+                }}
+              >
+                <option value="all">All pages</option>
+                {pageSlugs.map((slug) => (
+                  <option key={slug} value={slug}>
+                    {pageLabel(slug)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="cms-page-section-tip">
+              Hidden sections stay saved. Publish a section to show it again.
+            </p>
+          </>
+        )}
+        {visibleRecords.length ? (
+          visibleRecords.map((record) => (
             <button
               type="button"
               key={record.id}
@@ -1599,19 +1761,23 @@ function CollectionEditor({
               <span className="cms-record-item-title">{titleOf(record)}</span>
               <span className="cms-record-item-meta">
                 <i className={`cms-status-dot cms-status-dot-${record.status}`} />
-                {record.status} · {record.slug || "No URL"}
+                {collection === "sections"
+                  ? `${pageLabel(String(record.data["pageSlug"] ?? "/"))} · ${record.status}`
+                  : `${record.status} · ${record.slug || "No URL"}`}
               </span>
             </button>
           ))
         ) : (
           <p className="cms-empty cms-list-empty">
-            {collection === "articles" && storage === "local"
-              ? "No articles are saved in this local preview. Connect this CMS to the live Cloudflare D1 database to edit live-site articles here."
-              : collection === "testimonials" && storage === "local"
-                ? labelOverride
-                  ? "No partner records are saved in this local preview. Connect this CMS to the live Cloudflare D1 database to edit live-site partners here."
-                  : "No testimonials are saved in this local preview. Connect this CMS to the live Cloudflare D1 database to edit live-site testimonials here."
-                : `No ${labelOverride?.toLowerCase() ?? collectionLabels[collection].toLowerCase()} items yet.${canCreate ? " Add the first one." : ""}`}
+            {collection === "sections" && pageFilter !== "all"
+              ? `No sections are classified under ${pageLabel(pageFilter)} yet.`
+              : collection === "articles" && storage === "local"
+                ? "No articles are saved in this local preview. Connect this CMS to the live Cloudflare D1 database to edit live-site articles here."
+                : collection === "testimonials" && storage === "local"
+                  ? labelOverride
+                    ? "No partner records are saved in this local preview. Connect this CMS to the live Cloudflare D1 database to edit live-site partners here."
+                    : "No testimonials are saved in this local preview. Connect this CMS to the live Cloudflare D1 database to edit live-site testimonials here."
+                  : `No ${labelOverride?.toLowerCase() ?? collectionLabels[collection].toLowerCase()} items yet.${canCreate ? " Add the first one." : ""}`}
           </p>
         )}
       </aside>
@@ -1624,6 +1790,7 @@ function CollectionEditor({
             builtInImages={builtInImages}
             busy={busy}
             onUpload={onUpload}
+            onUploadVideo={onUploadVideo}
             onUpdate={onUpdate}
             onSave={onSave}
             onDelete={onDelete}
@@ -1658,6 +1825,7 @@ const navigationDestinations = [
   { href: "/origin", label: "Origin" },
   { href: "/journey", label: "Journey" },
   { href: "/coffee", label: "Coffee" },
+  { href: "/about", label: "About" },
   { href: "/partnerships", label: "Partnerships" },
   { href: "/partner-with-us", label: "Partner with us" },
 ] as const;
@@ -1853,6 +2021,7 @@ function RecordForm({
   builtInImages,
   busy,
   onUpload,
+  onUploadVideo,
   onUpdate,
   onSave,
   onDelete,
@@ -1862,15 +2031,44 @@ function RecordForm({
   builtInImages: BuiltInImage[];
   busy: boolean;
   onUpload: (event: ChangeEvent<HTMLInputElement>, onUploaded?: (url: string) => void) => void;
+  onUploadVideo: (event: ChangeEvent<HTMLInputElement>, onUploaded?: (url: string) => void) => void;
   onUpdate: (record: CmsRecord) => void;
   onSave: (record: CmsRecord) => void;
   onDelete: (record: CmsRecord) => void;
 }) {
-  const fields = Object.entries(record.data);
+  const isSection = record.collection === "sections";
+  const isManagedSection = isSection && record.data["managed"] === true;
+  const isHomePage = record.collection === "pages" && record.slug === "/";
+  const legacyImpactFields = new Set([
+    "impactEnabled",
+    "impactFarmers",
+    "impactCoffeeProduced",
+    "impactCountriesReached",
+  ]);
+  const fields = Object.entries(record.data).filter(
+    ([field]) =>
+      field !== "managed" &&
+      (!isManagedSection || (field !== "pageSlug" && field !== "groupKey")) &&
+      (!isHomePage ||
+        ![
+          "eyebrow",
+          "heroTitle",
+          "heroIntro",
+          "heroImage",
+          "heroMode",
+          "heroSlides",
+          "heroVideoUrl",
+          "heroVideoPoster",
+        ].includes(field)) &&
+      (!isHomePage || !legacyImpactFields.has(field)),
+  );
   const updateField = (field: string, value: string) => {
     let parsed: CmsJson = value;
     const currentValue = record.data[field];
-    if (
+    if (typeof currentValue === "number") {
+      const numericValue = Number(value);
+      parsed = Number.isFinite(numericValue) ? numericValue : value;
+    } else if (
       Array.isArray(currentValue) ||
       (typeof currentValue === "object" && currentValue !== null)
     ) {
@@ -1904,10 +2102,11 @@ function RecordForm({
         <span className={`cms-status cms-status-${record.status}`}>{record.status}</span>
       </div>
       <label className="cms-field">
-        <span>URL slug / identifier</span>
+        <span>{isManagedSection ? "Section ID" : "URL slug / identifier"}</span>
         <input
           value={record.slug}
           onChange={(event) => onUpdate({ ...record, slug: event.target.value })}
+          disabled={isManagedSection}
           required
           maxLength={160}
         />
@@ -1925,6 +2124,17 @@ function RecordForm({
           <option value="archived">Archived</option>
         </select>
       </label>
+      {isHomePage && (
+        <HomeHeroEditor
+          record={record}
+          builtInImages={builtInImages}
+          mediaRecords={mediaRecords}
+          busy={busy}
+          onUpload={onUpload}
+          onUploadVideo={onUploadVideo}
+          onUpdate={onUpdate}
+        />
+      )}
       <div className="cms-form-fields">
         {fields.map(([field, value]) => {
           if (field === "key" || field === "url")
@@ -1992,13 +2202,19 @@ function RecordForm({
                         </option>
                       ))}
                     </optgroup>
-                    {mediaRecords.length > 0 && (
+                    {mediaRecords.some((media) =>
+                      String(media.data["contentType"] ?? "").startsWith("image/"),
+                    ) && (
                       <optgroup label="Uploaded media">
-                        {mediaRecords.map((media) => (
-                          <option key={media.id} value={String(media.data["url"] ?? "")}>
-                            {String(media.data["name"] ?? media.slug)}
-                          </option>
-                        ))}
+                        {mediaRecords
+                          .filter((media) =>
+                            String(media.data["contentType"] ?? "").startsWith("image/"),
+                          )
+                          .map((media) => (
+                            <option key={media.id} value={String(media.data["url"] ?? "")}>
+                              {String(media.data["name"] ?? media.slug)}
+                            </option>
+                          ))}
                       </optgroup>
                     )}
                   </select>
@@ -2039,6 +2255,7 @@ function RecordForm({
                 />
               ) : (
                 <input
+                  type={typeof value === "number" ? "number" : "text"}
                   value={renderedValue}
                   onChange={(event) => updateField(field, event.target.value)}
                 />
@@ -2060,7 +2277,11 @@ function RecordForm({
             onClick={() => onDelete(record)}
           >
             <Trash2 size={16} />
-            Delete
+            {isSection
+              ? record.status === "published"
+                ? "Hide section"
+                : "Restore section"
+              : "Delete"}
           </button>
         )}
       </div>
@@ -2068,6 +2289,282 @@ function RecordForm({
         Changes to published content appear on the website after saving.
       </p>
     </form>
+  );
+}
+
+function HomeHeroEditor({
+  record,
+  builtInImages,
+  mediaRecords,
+  busy,
+  onUpload,
+  onUploadVideo,
+  onUpdate,
+}: {
+  record: CmsRecord;
+  builtInImages: BuiltInImage[];
+  mediaRecords: CmsRecord[];
+  busy: boolean;
+  onUpload: (event: ChangeEvent<HTMLInputElement>, onUploaded?: (url: string) => void) => void;
+  onUploadVideo: (event: ChangeEvent<HTMLInputElement>, onUploaded?: (url: string) => void) => void;
+  onUpdate: (record: CmsRecord) => void;
+}) {
+  const slides = getHomeHeroSlides(record);
+  const heroMode = record.data["heroMode"] === "video" ? "video" : "slides";
+  const videoUrl =
+    typeof record.data["heroVideoUrl"] === "string" ? record.data["heroVideoUrl"] : "";
+  const videoPoster =
+    typeof record.data["heroVideoPoster"] === "string" ? record.data["heroVideoPoster"] : "";
+  const imageOptions = builtInImages.filter((image) =>
+    [heroImage, farmImage, roastImage, packageImage].includes(image.url),
+  );
+  const uploadedImages = mediaRecords.filter((media) =>
+    String(media.data["contentType"] ?? "").startsWith("image/"),
+  );
+  const uploadedVideos = mediaRecords.filter((media) =>
+    String(media.data["contentType"] ?? "").startsWith("video/"),
+  );
+
+  const updateField = (field: string, value: CmsJson) =>
+    onUpdate({ ...record, data: { ...record.data, [field]: value } });
+  const updateSlide = (index: number, field: keyof HomeHeroSlide, value: string) => {
+    updateField(
+      "heroSlides",
+      slides.map((slide, slideIndex) =>
+        slideIndex === index ? { ...slide, [field]: value } : slide,
+      ),
+    );
+  };
+  const addSlide = () => {
+    if (slides.length >= 6) return;
+    updateField("heroSlides", [
+      ...slides,
+      {
+        eyebrow: "From Rwanda, with care",
+        title: "Add a new story.",
+        copy: "Write a short, accurate message connected to Ikamba Coffee.",
+        imageUrl: "",
+        imageAlt: "Rwandan coffee",
+      },
+    ]);
+  };
+  const removeSlide = (index: number) => {
+    if (slides.length <= 1) return;
+    updateField(
+      "heroSlides",
+      slides.filter((_, slideIndex) => slideIndex !== index),
+    );
+  };
+  const safeVideoUrl = getCmsVideoUrl(videoUrl);
+
+  return (
+    <section className="cms-home-hero-editor">
+      <div className="cms-home-hero-heading">
+        <div>
+          <span className="cms-eyebrow">HOMEPAGE HERO</span>
+          <h3>Choose the first impression</h3>
+          <p>Manage the moving image and matching words visitors see first.</p>
+        </div>
+      </div>
+      <label className="cms-field">
+        <span>Hero experience</span>
+        <select value={heroMode} onChange={(event) => updateField("heroMode", event.target.value)}>
+          <option value="slides">Animated image slideshow</option>
+          <option value="video">One background video</option>
+        </select>
+      </label>
+
+      {heroMode === "video" ? (
+        <div className="cms-home-hero-video">
+          <label className="cms-field">
+            <span>Upload the homepage video</span>
+            <span className="cms-primary-button cms-upload-button cms-field-upload">
+              <ImagePlus size={14} />
+              {busy ? "Uploading…" : "Choose MP4 or WebM video"}
+              <input
+                type="file"
+                accept="video/mp4,video/webm"
+                aria-label="Upload a homepage MP4 or WebM video"
+                onChange={(event) =>
+                  onUploadVideo(event, (url) => updateField("heroVideoUrl", url))
+                }
+                disabled={busy}
+              />
+            </span>
+            <small className="cms-field-hint">
+              MP4 or WebM · Up to 15 MB. The homepage video is muted and loops automatically.
+            </small>
+          </label>
+          {uploadedVideos.length > 0 && (
+            <label className="cms-field">
+              <span>Or choose an uploaded video</span>
+              <select
+                value={videoUrl}
+                onChange={(event) => updateField("heroVideoUrl", event.target.value)}
+              >
+                <option value="">Select a video</option>
+                {uploadedVideos.map((video) => (
+                  <option key={video.id} value={String(video.data["url"] ?? "")}>
+                    {String(video.data["name"] ?? video.slug)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {safeVideoUrl ? (
+            <video
+              className="cms-home-hero-video-preview"
+              src={safeVideoUrl}
+              poster={getCmsImageUrl(videoPoster) ?? getDefaultHeroImage(0)}
+              controls
+              muted
+              playsInline
+              preload="metadata"
+            />
+          ) : (
+            <p className="cms-home-hero-note">
+              Upload a video to preview and select it for the homepage.
+            </p>
+          )}
+          <label className="cms-field">
+            <span>Poster image shown while the video loads</span>
+            <select
+              value={videoPoster}
+              onChange={(event) => updateField("heroVideoPoster", event.target.value)}
+            >
+              <option value="">Use the recommended coffee image</option>
+              {imageOptions.map((image) => (
+                <option key={image.url} value={image.url}>
+                  {image.name}
+                </option>
+              ))}
+              {uploadedImages.map((image) => (
+                <option key={image.id} value={String(image.data["url"] ?? "")}>
+                  {String(image.data["name"] ?? image.slug)}
+                </option>
+              ))}
+            </select>
+            <span className="cms-primary-button cms-upload-button cms-field-upload">
+              <ImagePlus size={14} />
+              Upload poster image
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif"
+                aria-label="Upload a poster image for the homepage video"
+                onChange={(event) => onUpload(event, (url) => updateField("heroVideoPoster", url))}
+                disabled={busy}
+              />
+            </span>
+          </label>
+        </div>
+      ) : (
+        <div className="cms-home-hero-slides">
+          {slides.map((slide, index) => {
+            const imagePreview = getCmsImageUrl(slide.imageUrl) ?? getDefaultHeroImage(index);
+            return (
+              <article className="cms-home-hero-slide" key={`${index}-${slide.title}`}>
+                <div className="cms-home-hero-slide-heading">
+                  <strong>Slide {String(index + 1).padStart(2, "0")}</strong>
+                  <button
+                    type="button"
+                    className="cms-danger-button"
+                    onClick={() => removeSlide(index)}
+                    disabled={busy || slides.length <= 1}
+                  >
+                    Remove slide
+                  </button>
+                </div>
+                <div className="cms-home-hero-slide-fields">
+                  <label className="cms-field">
+                    <span>Eyebrow</span>
+                    <input
+                      value={slide.eyebrow}
+                      maxLength={100}
+                      onChange={(event) => updateSlide(index, "eyebrow", event.target.value)}
+                    />
+                  </label>
+                  <label className="cms-field">
+                    <span>Headline (use a new line to create a second line)</span>
+                    <textarea
+                      rows={2}
+                      value={slide.title}
+                      maxLength={160}
+                      onChange={(event) => updateSlide(index, "title", event.target.value)}
+                    />
+                  </label>
+                  <label className="cms-field">
+                    <span>Supporting text</span>
+                    <textarea
+                      rows={3}
+                      value={slide.copy}
+                      maxLength={500}
+                      onChange={(event) => updateSlide(index, "copy", event.target.value)}
+                    />
+                  </label>
+                  <label className="cms-field">
+                    <span>Image description for accessibility</span>
+                    <input
+                      value={slide.imageAlt}
+                      maxLength={180}
+                      onChange={(event) => updateSlide(index, "imageAlt", event.target.value)}
+                    />
+                  </label>
+                  <label className="cms-field">
+                    <span>Slide image</span>
+                    <select
+                      value={slide.imageUrl}
+                      onChange={(event) => updateSlide(index, "imageUrl", event.target.value)}
+                    >
+                      <option value="">Use recommended image</option>
+                      {imageOptions.map((image) => (
+                        <option key={image.url} value={image.url}>
+                          {image.name}
+                        </option>
+                      ))}
+                      {uploadedImages.map((image) => (
+                        <option key={image.id} value={String(image.data["url"] ?? "")}>
+                          {String(image.data["name"] ?? image.slug)}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="cms-primary-button cms-upload-button cms-field-upload">
+                      <ImagePlus size={14} />
+                      Upload slide image
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/avif"
+                        aria-label={`Upload image for slide ${index + 1}`}
+                        onChange={(event) =>
+                          onUpload(event, (url) => updateSlide(index, "imageUrl", url))
+                        }
+                        disabled={busy}
+                      />
+                    </span>
+                    <img
+                      className="cms-image-field-preview"
+                      src={imagePreview}
+                      alt={`Preview for slide ${index + 1}`}
+                    />
+                  </label>
+                </div>
+              </article>
+            );
+          })}
+          <button
+            type="button"
+            className="cms-secondary-button"
+            onClick={addSlide}
+            disabled={busy || slides.length >= 6}
+          >
+            Add another slide{slides.length >= 6 ? " · Maximum 6" : ""}
+          </button>
+          <p className="cms-home-hero-note">
+            Slides share one consistent layout and change automatically. Visitors can also move
+            between slides manually. Keep headlines and descriptions concise for mobile.
+          </p>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -2097,11 +2594,11 @@ function MediaLibrary({
       <div className="cms-panel-heading">
         <div>
           <span className="cms-eyebrow">MEDIA LIBRARY</span>
-          <h3>Brand & website images</h3>
+          <h3>Brand & website media</h3>
           <p>
             {storage === "local"
-              ? "Local images stay on this computer. JPEG, PNG, WebP or AVIF · Up to 4 MB."
-              : "Images are stored in Cloudflare R2 · JPEG, PNG, WebP or AVIF · Up to 4 MB."}
+              ? "Images and homepage videos stay on this computer. Upload images here; manage the hero video under Pages → Home."
+              : "Images and homepage videos are stored in Cloudflare R2. Manage the hero video under Pages → Home."}
           </p>
         </div>
         <label className="cms-primary-button cms-upload-button">
@@ -2147,20 +2644,28 @@ function MediaLibrary({
           ))}
           {records.map((record) => {
             const src = typeof record.data["url"] === "string" ? record.data["url"] : "";
+            const isVideo = String(record.data["contentType"] ?? "").startsWith("video/");
             return (
               <article className="cms-media-card" key={record.id}>
                 <div className="cms-media-preview">
-                  {src && <img src={src} alt={String(record.data["name"] ?? "")} loading="lazy" />}
+                  {src &&
+                    (isVideo ? (
+                      <video src={src} aria-label={String(record.data["name"] ?? "")} muted />
+                    ) : (
+                      <img src={src} alt={String(record.data["name"] ?? "")} loading="lazy" />
+                    ))}
                 </div>
                 <div className="cms-media-meta">
                   <span>
                     <strong>{String(record.data["name"] ?? record.slug)}</strong>
-                    <small>{String(record.data["url"] ?? record.slug)}</small>
+                    <small>
+                      {isVideo ? "Homepage video" : String(record.data["url"] ?? record.slug)}
+                    </small>
                   </span>
                   <span className="cms-media-actions">
                     <button
                       type="button"
-                      aria-label="Copy image URL"
+                      aria-label={`Copy ${isVideo ? "video" : "image"} URL`}
                       className="cms-icon-button"
                       onClick={() => void onCopy(src)}
                     >
@@ -2168,7 +2673,7 @@ function MediaLibrary({
                     </button>
                     <button
                       type="button"
-                      aria-label={`Delete ${String(record.data["name"] ?? "image")}`}
+                      aria-label={`Delete ${String(record.data["name"] ?? "media")}`}
                       className="cms-icon-button cms-delete-icon"
                       onClick={() => onDelete(record)}
                     >
@@ -2268,8 +2773,10 @@ function AiAssistant({
         <aside className="cms-ai-connection" role="status">
           <strong>AI isn’t configured yet</strong>
           <span>
-            Add <code>GEMINI_API_KEY</code> as a server-side secret, then restart the local preview
-            or redeploy the Cloudflare Worker.
+            For local preview, add your rotated key as <code>GEMINI_API_KEY</code> in the ignored{" "}
+            <code>.env.local</code> file, then restart the preview. For production, set it as a
+            Cloudflare Worker secret and redeploy. Never paste the key into the dashboard or commit
+            it to source control.
           </span>
         </aside>
       )}

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { getDefaultRecords } from "./cms-defaults";
+import { ensureAboutNavigationItem, getDefaultRecords } from "./cms-defaults";
 import { cmsCollections, isCmsJson, type CmsCollection, type CmsRecord } from "./cms-types";
 
 const stateFormat = "ikamba-local-cms";
@@ -115,7 +115,46 @@ function serialize<T>(operation: () => Promise<T>) {
 }
 
 export async function getLocalCmsRecords() {
-  return (await readState()).records;
+  return serialize(async () => {
+    const state = await readState();
+    const defaults = getDefaultRecords();
+    const existingSectionSlugs = new Set(
+      state.records
+        .filter((record) => record.collection === "sections")
+        .map((record) => record.slug),
+    );
+    const missingSections = defaults.filter(
+      (record) => record.collection === "sections" && !existingSectionSlugs.has(record.slug),
+    );
+    let updated = false;
+    if (missingSections.length) {
+      state.records.push(...missingSections);
+      updated = true;
+    }
+    const aboutPage = defaults.find(
+      (record) => record.collection === "pages" && record.slug === "/about",
+    );
+    if (
+      aboutPage &&
+      !state.records.some((record) => record.collection === "pages" && record.slug === "/about")
+    ) {
+      state.records.push(aboutPage);
+      updated = true;
+    }
+    const navigationIndex = state.records.findIndex(
+      (record) => record.collection === "navigation" && record.slug === "main",
+    );
+    if (navigationIndex >= 0) {
+      const currentNavigation = state.records[navigationIndex]!;
+      const navigation = ensureAboutNavigationItem(currentNavigation);
+      if (navigation !== currentNavigation) {
+        state.records[navigationIndex] = navigation;
+        updated = true;
+      }
+    }
+    if (updated) await writeState(state);
+    return state.records;
+  });
 }
 
 export function saveLocalCmsRecord(record: CmsRecord) {

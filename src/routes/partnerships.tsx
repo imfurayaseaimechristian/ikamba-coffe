@@ -8,7 +8,7 @@ import {
 import { PartnershipInquiry } from "@/components/PartnershipInquiry";
 import { getCmsImageUrl } from "@/lib/cms-media";
 import packageImage from "@/assets/ikamba-package.jpg";
-import { getRecordLines, getRecordText, type CmsRecord } from "@/lib/cms-types";
+import { getManagedSection, getRecordLines, getRecordText, type CmsRecord } from "@/lib/cms-types";
 import { getPublicCmsData } from "@/lib/cms-server";
 
 export const Route = createFileRoute("/partnerships")({
@@ -39,6 +39,8 @@ function PartnershipsPage() {
   const titleLines = getRecordLines(page, "heroTitle", "Build something\nremarkable together.");
   const heroImageUrl = getCmsImageUrl(page.data["heroImage"]) ?? packageImage;
   const partners = cms.testimonials.filter((record) => record.data["type"] === "partner");
+  const showcase = getManagedSection(cms.sections, "partnerships-showcase");
+  const inquiry = getManagedSection(cms.sections, "partnerships-inquiry");
   const contactEmail = getRecordText(
     cms.settings ?? undefined,
     "contactEmail",
@@ -63,26 +65,38 @@ function PartnershipsPage() {
         </div>
       </section>
       <PageContentSections sections={cms.sections} pageSlug="/partnerships" />
-      <section className="partners-showcase" aria-labelledby="partners-showcase-title">
-        <div className="partners-showcase-heading">
-          <p className="section-kicker">Our partners</p>
-          <h2 id="partners-showcase-title">Growing together, at origin.</h2>
-          <p>Trusted relationships help bring Rwandan coffee to more people around the world.</p>
-        </div>
-        {partners.length > 0 ? (
-          <div className="partners-marquee" aria-label="Ikamba Coffee partners">
-            <div className="partners-marquee-track">
-              <PartnerGroup partners={partners} />
-              <PartnerGroup partners={partners} decorative />
-            </div>
+      {showcase && (
+        <section className="partners-showcase" aria-labelledby="partners-showcase-title">
+          <div className="partners-showcase-heading">
+            <p className="section-kicker">{getRecordText(showcase, "eyebrow", "")}</p>
+            <h2 id="partners-showcase-title">{getRecordText(showcase, "title", "")}</h2>
+            <p>{getRecordText(showcase, "body", "")}</p>
           </div>
-        ) : (
-          <p className="partners-empty">
-            Partner names and logos will appear here as collaborations are announced.
-          </p>
-        )}
-      </section>
-      <PartnershipInquiry contactEmail={contactEmail} />
+          {partners.length > 0 ? (
+            <div className="partners-marquee" aria-label="Ikamba Coffee partners">
+              <div className="partners-marquee-track">
+                <PartnerGroup partners={partners} />
+                <PartnerGroup partners={partners} decorative />
+              </div>
+            </div>
+          ) : (
+            <p className="partners-empty">{getRecordText(showcase, "emptyMessage", "")}</p>
+          )}
+        </section>
+      )}
+      {inquiry && (
+        <PartnershipInquiry
+          contactEmail={contactEmail}
+          content={{
+            eyebrow: getRecordText(inquiry, "eyebrow", ""),
+            title: getRecordText(inquiry, "title", ""),
+            body: getRecordText(inquiry, "body", ""),
+            formEyebrow: getRecordText(inquiry, "formEyebrow", ""),
+            formTitle: getRecordText(inquiry, "formTitle", ""),
+            formBody: getRecordText(inquiry, "formBody", ""),
+          }}
+        />
+      )}
       <SiteFooter navigation={cms.navigation} settingsRecord={cms.settings} />
     </main>
   );

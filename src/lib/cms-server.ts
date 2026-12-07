@@ -1,6 +1,6 @@
 import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { defaultCmsData, getDefaultRecords } from "./cms-defaults";
+import { defaultCmsData, ensureAboutNavigationItem, getDefaultRecords } from "./cms-defaults";
 import {
   analyticsDevices,
   cmsCollections,
@@ -340,6 +340,71 @@ async function getAllRecords() {
           record.status,
           JSON.stringify(record.data),
           record.updatedAt,
+        )
+        .run();
+    }
+  }
+  const defaultSections = fromDefaultData().filter((record) => record.collection === "sections");
+  const { results: existingSectionRows } = await db
+    .prepare("SELECT slug FROM cms_records WHERE collection = ?")
+    .bind("sections")
+    .all<{ slug: string }>();
+  const existingSectionSlugs = new Set(existingSectionRows.map((record) => record.slug));
+  for (const record of defaultSections) {
+    if (existingSectionSlugs.has(record.slug)) continue;
+    await db
+      .prepare(
+        "INSERT OR IGNORE INTO cms_records (id, collection, slug, status, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+      )
+      .bind(
+        record.id,
+        record.collection,
+        record.slug,
+        record.status,
+        JSON.stringify(record.data),
+        record.updatedAt,
+      )
+      .run();
+  }
+  const defaultRecords = fromDefaultData();
+  const aboutPage = defaultRecords.find(
+    (record) => record.collection === "pages" && record.slug === "/about",
+  );
+  const existingAboutPage = await db
+    .prepare("SELECT id FROM cms_records WHERE collection = ? AND slug = ?")
+    .bind("pages", "/about")
+    .first<{ id: string }>();
+  if (aboutPage && !existingAboutPage) {
+    await db
+      .prepare(
+        "INSERT OR IGNORE INTO cms_records (id, collection, slug, status, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+      )
+      .bind(
+        aboutPage.id,
+        aboutPage.collection,
+        aboutPage.slug,
+        aboutPage.status,
+        JSON.stringify(aboutPage.data),
+        aboutPage.updatedAt,
+      )
+      .run();
+  }
+  const navigationRow = await db
+    .prepare(
+      "SELECT id, collection, slug, status, data_json, updated_at FROM cms_records WHERE collection = ? AND slug = ?",
+    )
+    .bind("navigation", "main")
+    .first<StoredRow>();
+  if (navigationRow) {
+    const navigation = toRecord(navigationRow);
+    const updatedNavigation = ensureAboutNavigationItem(navigation);
+    if (updatedNavigation !== navigation) {
+      await db
+        .prepare("UPDATE cms_records SET data_json = ?, updated_at = ? WHERE id = ?")
+        .bind(
+          JSON.stringify(updatedNavigation.data),
+          updatedNavigation.updatedAt,
+          updatedNavigation.id,
         )
         .run();
     }
@@ -1311,16 +1376,78 @@ const imageSchema = z.object({
   base64: z.string().min(1).max(6_000_000),
 });
 
+const videoSchema = z.object({
+  name: z.string().min(1).max(180),
+  contentType: z.enum(["video/mp4", "video/webm"]),
+  base64: z.string().min(1).max(21_000_000),
+});
+
+async function saveCmsMediaAsset(
+  name: string,
+  contentType: string,
+  extension: string,
+  bytes: Uint8Array,
+) {
+  const environment = await getEnvironment();
+  const bucket = environment.IKAMBA_MEDIA;
+  const localStoreEnabled = await usesLocalStore();
+  if (!localStoreEnabled && !bucket)
+    throw new Error("Media storage is not connected. Configure the IKAMBA_MEDIA R2 binding.");
+  const key = `${crypto.randomUUID()}.${extension}`;
+  const record: CmsRecord = {
+    id: `media-${crypto.randomUUID()}`,
+    collection: "media",
+    slug: key,
+    status: "published",
+    updatedAt: new Date().toISOString(),
+    data: {
+      name,
+      contentType,
+      key,
+      url: `/api/media?key=${encodeURIComponent(key)}`,
+    },
+  };
+  if (localStoreEnabled) {
+    const localMedia = await import("./cms-local-media");
+    const localStore = await import("./cms-local-store");
+    await localMedia.saveLocalMedia(key, bytes);
+    try {
+      await localStore.saveLocalCmsRecord(record);
+    } catch (error) {
+      await localMedia.deleteLocalMedia(key);
+      throw error;
+    }
+    return record;
+  }
+  if (!bucket) throw new Error("Media storage is not connected.");
+  const db = await getDatabase();
+  const bucketBytes = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(bucketBytes).set(bytes);
+  await bucket.put(key, bucketBytes, {
+    httpMetadata: {
+      contentType,
+      cacheControl: "public, max-age=31536000, immutable",
+    },
+  });
+  try {
+    await db
+      .prepare(
+        "INSERT INTO cms_records (id, collection, slug, status, data_json, updated_at) VALUES (?, 'media', ?, 'published', ?, ?)",
+      )
+      .bind(record.id, key, JSON.stringify(record.data), record.updatedAt)
+      .run();
+  } catch (error) {
+    await bucket.delete(key);
+    throw error;
+  }
+  return record;
+}
+
 export const uploadCmsImage = createServerFn({ method: "POST" })
   .validator(imageSchema)
   .handler(async ({ data }) => {
     const identity = await requireIdentity();
     ensureRole(identity, ["admin", "editor"]);
-    const environment = await getEnvironment();
-    const bucket = environment.IKAMBA_MEDIA;
-    const localStoreEnabled = await usesLocalStore();
-    if (!localStoreEnabled && !bucket)
-      throw new Error("Media storage is not connected. Configure the IKAMBA_MEDIA R2 binding.");
     const bytes = decodeBase64Url(
       data.base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""),
     );
@@ -1331,59 +1458,38 @@ export const uploadCmsImage = createServerFn({ method: "POST" })
       "image/webp": "webp",
       "image/avif": "avif",
     } as const;
-    const key = `${crypto.randomUUID()}.${extensionByType[data.contentType]}`;
-    const record: CmsRecord = {
-      id: `media-${crypto.randomUUID()}`,
-      collection: "media",
-      slug: key,
-      status: "published",
-      updatedAt: new Date().toISOString(),
-      data: {
-        name: data.name,
-        contentType: data.contentType,
-        key,
-        url: `/api/media?key=${encodeURIComponent(key)}`,
-      },
-    };
-    if (localStoreEnabled) {
-      const localMedia = await import("./cms-local-media");
-      const localStore = await import("./cms-local-store");
-      await localMedia.saveLocalMedia(key, bytes);
-      try {
-        await localStore.saveLocalCmsRecord(record);
-      } catch (error) {
-        await localMedia.deleteLocalMedia(key);
-        throw error;
-      }
-      return record;
-    }
-    if (!bucket) throw new Error("Media storage is not connected.");
-    const db = await getDatabase();
-    await bucket.put(
-      key,
-      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
-      {
-        httpMetadata: {
-          contentType: data.contentType,
-          cacheControl: "public, max-age=31536000, immutable",
-        },
-      },
-    );
-    try {
-      await db
-        .prepare(
-          "INSERT INTO cms_records (id, collection, slug, status, data_json, updated_at) VALUES (?, 'media', ?, 'published', ?, ?)",
-        )
-        .bind(record.id, key, JSON.stringify(record.data), record.updatedAt)
-        .run();
-    } catch (error) {
-      await bucket.delete(key);
-      throw error;
-    }
-    return record;
+    return saveCmsMediaAsset(data.name, data.contentType, extensionByType[data.contentType], bytes);
   });
 
-export const deleteCmsImage = createServerFn({ method: "POST" })
+export const uploadCmsVideo = createServerFn({ method: "POST" })
+  .validator(videoSchema)
+  .handler(async ({ data }) => {
+    const identity = await requireIdentity();
+    ensureRole(identity, ["admin", "editor"]);
+    const bytes = decodeBase64Url(
+      data.base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""),
+    );
+    if (bytes.byteLength > 15 * 1024 * 1024) {
+      throw new Error("Videos must be 15 MB or smaller.");
+    }
+    const isMp4 =
+      data.contentType === "video/mp4" &&
+      bytes.length >= 12 &&
+      String.fromCharCode(...bytes.slice(4, 8)) === "ftyp";
+    const isWebm =
+      data.contentType === "video/webm" &&
+      bytes[0] === 0x1a &&
+      bytes[1] === 0x45 &&
+      bytes[2] === 0xdf &&
+      bytes[3] === 0xa3;
+    if (!isMp4 && !isWebm) {
+      throw new Error("The selected file is not a valid MP4 or WebM video.");
+    }
+    const extension = data.contentType === "video/mp4" ? "mp4" : "webm";
+    return saveCmsMediaAsset(data.name, data.contentType, extension, bytes);
+  });
+
+export const deleteCmsMedia = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.string().min(1).max(100) }))
   .handler(async ({ data }) => {
     const identity = await requireIdentity();
@@ -1392,7 +1498,7 @@ export const deleteCmsImage = createServerFn({ method: "POST" })
       const record = (await getAllRecords()).find(
         (item) => item.id === data.id && item.collection === "media",
       );
-      if (!record) throw new Error("Image was not found.");
+      if (!record) throw new Error("Media was not found.");
       const localMedia = await import("./cms-local-media");
       await localMedia.deleteLocalMedia(record.slug);
       const localStore = await import("./cms-local-store");
@@ -1404,7 +1510,7 @@ export const deleteCmsImage = createServerFn({ method: "POST" })
       .prepare("SELECT slug FROM cms_records WHERE id = ? AND collection = 'media'")
       .bind(data.id)
       .first<{ slug: string }>();
-    if (!record) throw new Error("Image was not found.");
+    if (!record) throw new Error("Media was not found.");
     const bucket = (await getEnvironment()).IKAMBA_MEDIA;
     if (!bucket)
       throw new Error("Media storage is not connected. Configure the IKAMBA_MEDIA R2 binding.");
@@ -1416,8 +1522,9 @@ export const deleteCmsImage = createServerFn({ method: "POST" })
     return { deleted: data.id };
   });
 
-export const getStoredPublicImage = createServerOnlyFn(async (key: string) => {
-  if (!/^[\da-f-]{36}\.(jpg|png|webp|avif)$/i.test(key)) throw new Error("Invalid image key.");
+export const getStoredPublicMedia = createServerOnlyFn(async (key: string) => {
+  if (!/^[\da-f-]{36}\.(jpg|png|webp|avif|mp4|webm)$/i.test(key))
+    throw new Error("Invalid media key.");
   if (await usesLocalStore()) {
     const localMedia = await import("./cms-local-media");
     return localMedia.getLocalMedia(key);

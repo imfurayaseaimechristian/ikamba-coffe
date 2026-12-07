@@ -84,6 +84,38 @@ export function getRecordText(record: CmsRecord | undefined, field: string, fall
   return typeof value === "string" && value.trim() ? value : fallback;
 }
 
+export function getInternalRecordHref(
+  record: CmsRecord | undefined,
+  field: string,
+  fallback: string,
+) {
+  const value = getRecordText(record, field, fallback).trim();
+  return /^\/(?![\\/])/.test(value) ? value : fallback;
+}
+
 export function getRecordLines(record: CmsRecord | undefined, field: string, fallback: string) {
   return getRecordText(record, field, fallback).split(/\\n|\r?\n/);
+}
+
+export function getManagedSection(sections: CmsRecord[], slug: string) {
+  return sections.find((section) => section.slug === slug && section.data["managed"] === true);
+}
+
+export function getManagedSectionGroup(sections: CmsRecord[], pageSlug: string, groupKey: string) {
+  return sections
+    .filter(
+      (section) =>
+        section.data["managed"] === true &&
+        section.data["pageSlug"] === pageSlug &&
+        section.data["groupKey"] === groupKey,
+    )
+    .sort((left, right) => {
+      const leftPosition =
+        typeof left.data["position"] === "number" ? left.data["position"] : Number.MAX_SAFE_INTEGER;
+      const rightPosition =
+        typeof right.data["position"] === "number"
+          ? right.data["position"]
+          : Number.MAX_SAFE_INTEGER;
+      return leftPosition - rightPosition || left.slug.localeCompare(right.slug);
+    });
 }

@@ -11,7 +11,12 @@ import farmImage from "@/assets/ikamba-farm.jpg";
 import heroImage from "@/assets/ikamba-hero.jpg";
 import packageImage from "@/assets/ikamba-package.jpg";
 import roastImage from "@/assets/ikamba-roast.jpg";
-import { getRecordLines, getRecordText } from "@/lib/cms-types";
+import {
+  getInternalRecordHref,
+  getManagedSection,
+  getRecordLines,
+  getRecordText,
+} from "@/lib/cms-types";
 import { getPublicCmsData } from "@/lib/cms-server";
 
 export const Route = createFileRoute("/coffee")({
@@ -87,6 +92,7 @@ function CoffeePage() {
     };
   });
   const heroImageUrl = getCmsImageUrl(page.data["heroImage"]) ?? roastImage;
+  const cta = getManagedSection(cms.sections, "coffee-cta");
   return (
     <main className="site-page inner-page">
       <SiteHeader navigation={cms.navigation} />
@@ -151,20 +157,25 @@ function CoffeePage() {
         )}
       </section>
       <PageContentSections sections={cms.sections} pageSlug="/coffee" />
-      <section className="coffee-cta">
-        <img src={packageImage} alt="Retail-ready Ikamba coffee packages" />
-        <div>
-          <p className="section-kicker">Custom partnership</p>
-          <h2>Need a format built around your market?</h2>
-          <p>
-            We can discuss volume, specifications, private label opportunities and distribution
-            requirements.
-          </p>
-          <Link to="/partnerships" className="button-primary-new">
-            Talk with Ikamba <ArrowRight size={18} />
-          </Link>
-        </div>
-      </section>
+      {cta && (
+        <section className="coffee-cta coffee-page-closing">
+          <img
+            src={getCmsImageUrl(cta.data["imageUrl"]) ?? packageImage}
+            alt={getRecordText(cta, "imageAlt", "Retail-ready Ikamba coffee packages")}
+          />
+          <div>
+            <p className="section-kicker">{getRecordText(cta, "eyebrow", "")}</p>
+            <h2>{getRecordText(cta, "title", "")}</h2>
+            <p>{getRecordText(cta, "body", "")}</p>
+            <a
+              href={getInternalRecordHref(cta, "linkUrl", "/partnerships")}
+              className="button-primary-new"
+            >
+              {getRecordText(cta, "linkText", "Talk with Ikamba")} <ArrowRight size={18} />
+            </a>
+          </div>
+        </section>
+      )}
       <SiteFooter navigation={cms.navigation} settingsRecord={cms.settings} />
     </main>
   );

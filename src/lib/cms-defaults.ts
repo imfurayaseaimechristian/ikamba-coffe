@@ -1,4 +1,5 @@
 import type { CmsRecord, PublicCmsData } from "./cms-types";
+import { defaultHomeHeroSlides } from "./cms-home-hero";
 
 type DefaultCmsData = Omit<PublicCmsData, "navigation" | "settings"> & {
   navigation: CmsRecord;
@@ -28,18 +29,451 @@ function page(
   };
 }
 
+function managedSection(
+  slug: string,
+  pageSlug: string,
+  position: number,
+  data: Record<string, string | number>,
+): CmsRecord {
+  return {
+    id: `managed-${slug}`,
+    collection: "sections",
+    slug,
+    status: "published",
+    updatedAt: now,
+    data: { managed: true, pageSlug, position, ...data },
+  };
+}
+
+function publicSection(
+  slug: string,
+  pageSlug: string,
+  position: number,
+  data: Record<string, string>,
+): CmsRecord {
+  return {
+    id: `page-content-${slug}`,
+    collection: "sections",
+    slug,
+    status: "published",
+    updatedAt: now,
+    data: { managed: false, pageSlug, position, ...data },
+  };
+}
+
+const homePage = page(
+  "page-home",
+  "/",
+  "Home",
+  "Coffee of Rwanda · Grown with purpose",
+  "Rooted in Rwanda.\nMade for the world.",
+  "A connected coffee journey — from fertile hillsides to careful processing, precision roasting and a final pack made ready for every market.",
+  "Ikamba Coffee | Rwandan Coffee, From Farm to Final Pack",
+  "Ikamba Coffee grows, processes, roasts and packages exceptional Rwandan coffee.",
+);
+homePage.data["heroMode"] = "slides";
+homePage.data["heroSlides"] = defaultHomeHeroSlides;
+homePage.data["heroVideoUrl"] = "";
+homePage.data["heroVideoPoster"] = "";
+
+const defaultSections = [
+  managedSection("home-overview", "/", 10, {
+    groupKey: "home-overview",
+    eyebrow: "The whole picture",
+    title: "One origin.\nEvery detail matters.",
+    body: "Ikamba brings cultivation, processing, roasting and packaging together — protecting quality while creating lasting value from origin.",
+  }),
+  managedSection("home-overview-origin", "/", 11, {
+    groupKey: "home-overview-cards",
+    eyebrow: "01 / Origin",
+    title: "Grown in Rwanda",
+    body: "Elevation, rich soil and exceptional care shape the harvest.",
+    imageUrl: "",
+    imageAlt: "Coffee growing in Rwanda",
+    icon: "Sprout",
+  }),
+  managedSection("home-overview-journey", "/", 12, {
+    groupKey: "home-overview-cards",
+    eyebrow: "02 / Journey",
+    title: "From crop to craft",
+    body: "Every stage is connected, traceable and treated with intention.",
+    imageUrl: "",
+    imageAlt: "",
+    icon: "Sprout",
+  }),
+  managedSection("home-overview-coffee", "/", 13, {
+    groupKey: "home-overview-cards",
+    eyebrow: "03 / Coffee",
+    title: "Ready for market",
+    body: "Green, roasted, ground and retail-ready formats for every need.",
+    imageUrl: "",
+    imageAlt: "",
+    icon: "PackageCheck",
+  }),
+  managedSection("home-about", "/", 15, {
+    eyebrow: "About Ikamba",
+    title: "Coffee, connected to the people and place behind it.",
+    body: "Ikamba Coffee brings Rwanda's landscape, harvest and craft into one considered story. Learn about our approach, the journey we care for and the values behind each format.",
+    imageUrl: "/images/coffee/rwanda-coffee-hills.jpg",
+    imageAlt: "Coffee plants growing across Rwanda's green hills",
+    linkText: "Discover Ikamba",
+    linkUrl: "/about",
+  }),
+  managedSection("home-impact", "/", 20, {
+    eyebrow: "Our Impact",
+    title: "Our Impact",
+    body: "Together, we’re brewing a better tomorrow.",
+    impactFarmers: "12,000+",
+    impactFarmersLabel: "Farmers Supported",
+    impactCoffeeProduced: "8,500 Tons",
+    impactCoffeeProducedLabel: "Coffee Produced",
+    impactCountriesReached: "18",
+    impactCountriesReachedLabel: "Countries Reached",
+  }),
+  managedSection("home-process", "/", 30, {
+    eyebrow: "From crop to craft",
+    title: "Care continues beyond the harvest.",
+    body: "Thoughtful processing, attentive roasting and protective packaging keep the character of each season present in every cup.",
+    imageUrl: "",
+    imageAlt: "Coffee roasting craft",
+    pointOne: "Quality shaped at origin",
+    pointTwo: "Consistent, careful roasting",
+    pointThree: "Freshness-focused packing",
+    linkText: "Explore our process",
+    linkUrl: "/journey",
+  }),
+  managedSection("home-market", "/", 40, {
+    eyebrow: "Built for every destination",
+    title: "Coffee for\nwhat comes next.",
+    imageUrl: "",
+    imageAlt: "Ikamba coffee packaging",
+  }),
+  managedSection("home-journal", "/", 50, {
+    eyebrow: "From the Ikamba journal",
+    title: "Stories from origin.",
+    body: "Notes, news and perspectives from across our coffee journey.",
+  }),
+  managedSection("home-testimonials", "/", 60, {
+    eyebrow: "In good company",
+  }),
+  managedSection("home-partnership", "/", 70, {
+    eyebrow: "Partnerships & supply",
+    title: "Bring Rwandan coffee closer.",
+    body: "Work with Ikamba across supply, distribution, retail and long-term partnerships.",
+    linkText: "Start a conversation",
+    linkUrl: "/partnerships",
+  }),
+  publicSection("home-origin-story", "/", 80, {
+    eyebrow: "A story carried from origin",
+    title: "The character of Rwanda, thoughtfully brought forward.",
+    body: "Ikamba connects coffee from Rwanda with the care it takes to bring each format to market. The story is not only about the final cup; it is about the place, the harvest and the craft behind it.\n\nExplore the origin and the journey to learn more about the work that shapes every stage.",
+    imageUrl: "/images/coffee/rwanda-coffee-hills.jpg",
+    imageAlt: "Coffee growing in Rwanda",
+    layout: "editorial",
+  }),
+  publicSection("home-coffee-formats", "/", 90, {
+    eyebrow: "A format for every next step",
+    title: "From selected green coffee to retail-ready packs.",
+    body: "Choose green coffee for roasting, whole beans for a fresh-ground cup, ground coffee for convenient brewing, or a finished retail format for your market.\n\nAvailability and specifications can vary. The Ikamba team can help you discuss the right fit.",
+    imageUrl: "/images/coffee/coffee-cherry-sorting.jpg",
+    imageAlt: "Coffee cherries being sorted after harvest",
+    layout: "reverse",
+  }),
+  managedSection("origin-editorial", "/origin", 10, {
+    eyebrow: "Rooted in Rwanda",
+    title: "A landscape made for layered flavour.",
+    body: "Rwanda is the starting point for Ikamba Coffee. Every harvest carries a connection to the landscape and the people behind it.\n\nThe details of each growing area and coffee lot matter. Contact Ikamba for verified information about current origins and availability.",
+  }),
+  managedSection("origin-fact-landscape", "/origin", 20, {
+    groupKey: "origin-facts",
+    number: "01",
+    title: "Landscape",
+    body: "Coffee begins in Rwanda.",
+  }),
+  managedSection("origin-fact-origin", "/origin", 21, {
+    groupKey: "origin-facts",
+    number: "02",
+    title: "Origin",
+    body: "Place is part of every coffee's story.",
+  }),
+  managedSection("origin-fact-harvest", "/origin", 22, {
+    groupKey: "origin-facts",
+    number: "03",
+    title: "Harvest",
+    body: "Each season brings its own work.",
+  }),
+  managedSection("origin-fact-craft", "/origin", 23, {
+    groupKey: "origin-facts",
+    number: "04",
+    title: "Craft",
+    body: "Care continues beyond the farm.",
+  }),
+  managedSection("origin-next", "/origin", 30, {
+    eyebrow: "Continue the journey",
+    title: "From crop to craft",
+    linkUrl: "/journey",
+  }),
+  publicSection("origin-growing-conditions", "/origin", 40, {
+    eyebrow: "The landscape",
+    title: "Place is part of the coffee story.",
+    body: "Rwanda's elevation, rich soils and temperate climate create the conditions for layered flavour. Each growing area has its own character, making origin an important part of understanding the coffee.\n\nFor details about current origins, selected lots and availability, speak with the Ikamba team.",
+    imageUrl: "/images/coffee/rwanda-coffee-hills.jpg",
+    imageAlt: "Coffee farm landscape in Rwanda",
+    layout: "feature",
+  }),
+  publicSection("origin-people-and-harvest", "/origin", 50, {
+    eyebrow: "People & harvest",
+    title: "A season of work, rooted in care.",
+    body: "Every harvest begins with people who know the land and the crop. Their work is the first part of a longer chain that continues through processing, roasting and packaging.\n\nIkamba's origin story honours that connection while keeping the details of each lot grounded in what can be confirmed.",
+    imageUrl: "/images/coffee/rwanda-coffee-harvest.jpg",
+    imageAlt: "Rwandan coffee harvest",
+    layout: "reverse",
+  }),
+  publicSection("origin-careful-selection", "/origin", 60, {
+    eyebrow: "A closer look at each lot",
+    title: "Origin is a conversation, not just a label.",
+    body: "The growing area, harvest and preparation all help tell the story of a coffee. Ikamba keeps those details close to the product so partners can ask informed questions about the lots they are considering.\n\nSpecific origin and availability details are confirmed with the team for each current offering.",
+    imageUrl: "/images/coffee/coffee-cherry-sorting.jpg",
+    imageAlt: "Coffee cherries being sorted by hand",
+    layout: "panel",
+  }),
+  managedSection("journey-step-harvesting", "/journey", 10, {
+    groupKey: "journey-steps",
+    number: "01",
+    title: "Harvesting",
+    body: "Coffee begins at origin. Harvest timing and methods vary by farm and lot.",
+    icon: "Sprout",
+  }),
+  managedSection("journey-step-processing", "/journey", 11, {
+    groupKey: "journey-steps",
+    number: "02",
+    title: "Processing",
+    body: "After harvest, coffee is processed to prepare the bean for drying. Ask Ikamba about current lot methods.",
+    icon: "Bean",
+  }),
+  managedSection("journey-step-drying", "/journey", 12, {
+    groupKey: "journey-steps",
+    number: "03",
+    title: "Drying & quality",
+    body: "Drying and quality checks are important steps between harvest and the finished coffee.",
+    icon: "Bean",
+  }),
+  managedSection("journey-step-roasting", "/journey", 13, {
+    groupKey: "journey-steps",
+    number: "04",
+    title: "Roasting",
+    body: "Roasting prepares coffee for its finished format. Profiles and availability are confirmed with Ikamba.",
+    icon: "Coffee",
+  }),
+  managedSection("journey-step-packaging", "/journey", 14, {
+    groupKey: "journey-steps",
+    number: "05",
+    title: "Packaging & delivery",
+    body: "Coffee is prepared for its intended market. Contact Ikamba for current formats and supply options.",
+    icon: "PackageCheck",
+  }),
+  managedSection("journey-precision", "/journey", 20, {
+    eyebrow: "Precision with purpose",
+    title: "Every decision protects the character of the bean.",
+    body: "Our process connects production disciplines so quality is not lost between the farm and the final cup.",
+    imageUrl: "",
+    imageAlt: "Fresh coffee roasting",
+    linkText: "See coffee formats",
+    linkUrl: "/coffee",
+  }),
+  managedSection("journey-next", "/journey", 30, {
+    eyebrow: "Ready for every destination",
+    title: "Explore our coffee",
+    linkUrl: "/coffee",
+  }),
+  publicSection("journey-connected-craft", "/journey", 40, {
+    eyebrow: "Connected craft",
+    title: "Quality is a journey, not a single moment.",
+    body: "Harvesting, processing, drying, roasting and packaging each prepare the coffee for what comes next. Connecting these stages helps preserve a clear sense of origin through the journey.\n\nMethods and specifications can differ by lot. Contact Ikamba for details about current coffees.",
+    imageUrl: "/images/coffee/coffee-cherry-sorting.jpg",
+    imageAlt: "Coffee cherries being sorted with care",
+    layout: "panel",
+  }),
+  publicSection("journey-ready-for-market", "/journey", 50, {
+    eyebrow: "Ready for its destination",
+    title: "Careful preparation meets practical formats.",
+    body: "The final format depends on how the coffee will be enjoyed or sold. Ikamba offers green, roasted, ground and retail-ready formats, with current availability confirmed through the team.\n\nEach next step starts with a conversation about the coffee and the market it is intended for.",
+    imageUrl: "/images/coffee/rwanda-drying-beds.jpg",
+    imageAlt: "Coffee drying on raised beds in Rwanda",
+    layout: "feature",
+  }),
+  publicSection("journey-cherry-to-bean", "/journey", 60, {
+    eyebrow: "The work between harvest and cup",
+    title: "Small steps shape the character of the coffee.",
+    body: "After picking, coffee is prepared, dried and assessed before it is ready for roasting or its next destination. Each step calls for care, while the exact approach can vary from one lot to another.\n\nAsk the Ikamba team about the preparation and details of a coffee currently available.",
+    imageUrl: "/images/coffee/coffee-cherries-hands.jpg",
+    imageAlt: "Ripe and unripe coffee cherries held at harvest",
+    layout: "editorial",
+  }),
+  managedSection("coffee-cta", "/coffee", 20, {
+    eyebrow: "Custom partnership",
+    title: "Need a format built around your market?",
+    body: "We can discuss volume, specifications, private label opportunities and distribution requirements.",
+    imageUrl: "",
+    imageAlt: "Retail-ready Ikamba coffee packages",
+    linkText: "Talk with Ikamba",
+    linkUrl: "/partnerships",
+  }),
+  publicSection("coffee-choose-a-format", "/coffee", 30, {
+    eyebrow: "Choosing a format",
+    title: "Start with the way you want to use the coffee.",
+    body: "Green coffee is intended for roasting partners. Roasted beans and ground coffee are ready-to-brew choices, while retail-ready packs support partners bringing Ikamba coffee to their customers.\n\nAsk about current pack sizes, specifications and availability before planning your order.",
+    imageUrl: "/images/coffee/rwanda-coffee-harvest.jpg",
+    imageAlt: "Rwandan coffee cherries gathered for harvest",
+    layout: "reverse",
+  }),
+  publicSection("coffee-market-ready", "/coffee", 40, {
+    eyebrow: "For partners & coffee drinkers",
+    title: "One origin, considered across different formats.",
+    body: "From sourcing conversations to a finished pack, the right format depends on your needs. Ikamba can discuss wholesale supply, retail distribution and private-label opportunities with prospective partners.\n\nShare your market and intended use to start a focused conversation.",
+    imageUrl: "/images/coffee/coffee-cherry-sorting.jpg",
+    imageAlt: "Coffee cherries being sorted before preparation",
+    layout: "panel",
+  }),
+  publicSection("coffee-from-origin-to-format", "/coffee", 50, {
+    eyebrow: "A considered choice",
+    title: "Match the coffee format to what comes next.",
+    body: "Roasters may begin with green coffee, while cafés, shops and homes often look for roasted beans or ground coffee. Retail-ready packs add another way to share the Ikamba story with customers.\n\nTell us how you plan to use the coffee and the team can help you discuss suitable formats and current availability.",
+    imageUrl: "/images/coffee/rwanda-drying-beds.jpg",
+    imageAlt: "Coffee carefully laid out to dry after harvest",
+    layout: "feature",
+  }),
+  managedSection("partnerships-showcase", "/partnerships", 10, {
+    eyebrow: "Our partners",
+    title: "Growing together, at origin.",
+    body: "Trusted relationships help bring Rwandan coffee to more people around the world.",
+    emptyMessage: "Partner names and logos will appear here as collaborations are announced.",
+  }),
+  managedSection("partnerships-inquiry", "/partnerships", 20, {
+    eyebrow: "Work with Ikamba",
+    title: "From one conversation to a lasting coffee partnership.",
+    body: "Whether you need coffee supply, a retail format or a long-term distribution partner, our team will shape a clear next step around your market.",
+    formEyebrow: "PARTNERSHIP ENQUIRY",
+    formTitle: "Let's find the right fit.",
+    formBody: "Share a few details and our team will be in touch.",
+  }),
+  publicSection("partnerships-market-fit", "/partnerships", 30, {
+    eyebrow: "A partnership shaped around fit",
+    title: "Start with the needs of your market.",
+    body: "Tell us whether you are exploring wholesale supply, retail distribution, private label or another collaboration. The first conversation helps clarify the product format, destination and next questions to resolve.\n\nSpecific options depend on current availability and your market requirements.",
+    imageUrl: "/images/coffee/coffee-cherry-sorting.jpg",
+    imageAlt: "Coffee cherries being sorted for partner markets",
+    layout: "editorial",
+  }),
+  publicSection("partnerships-origin-connection", "/partnerships", 40, {
+    eyebrow: "From Rwanda, together",
+    title: "Build a connection that starts at origin.",
+    body: "Ikamba works to connect Rwandan coffee with partners who value provenance, thoughtful preparation and a clear story. Strong collaborations are built through practical conversations and shared expectations.\n\nShare what you are looking for, and the team can help identify a suitable next step.",
+    imageUrl: "/images/coffee/rwanda-coffee-hills.jpg",
+    imageAlt: "Coffee plants growing across Rwanda's green hills",
+    layout: "panel",
+  }),
+  publicSection("partnerships-built-on-clarity", "/partnerships", 50, {
+    eyebrow: "A practical way to begin",
+    title: "Good partnerships start with clear expectations.",
+    body: "A useful first discussion covers the market, preferred format, timing and any requirements that matter to your business. From there, the team can confirm which details are available and what questions should come next.\n\nNo two enquiries are quite the same. Ikamba welcomes a conversation grounded in your needs and the coffee you hope to share.",
+    imageUrl: "/images/coffee/rwanda-drying-beds.jpg",
+    imageAlt: "Coffee drying at a Rwandan coffee station",
+    layout: "reverse",
+  }),
+  managedSection("partner-with-us-heading", "/partner-with-us", 10, {
+    eyebrow: "Partner with Ikamba",
+    title: "Let's start a conversation.",
+  }),
+  managedSection("partner-with-us-inquiry", "/partner-with-us", 20, {
+    eyebrow: "Get in touch",
+    title: "Tell us how we can reach you.",
+    body: "Share a few details and our team will be in touch.",
+    formEyebrow: "GENERAL ENQUIRY",
+    formTitle: "Tell us what you have in mind.",
+    formBody: "Share a few details and our team will be in touch.",
+  }),
+  publicSection("partner-with-us-what-to-share", "/partner-with-us", 30, {
+    eyebrow: "A useful first conversation",
+    title: "Tell us what you are building.",
+    body: "A little context helps the Ikamba team understand your enquiry. Share your country or market, the type of coffee or partnership you have in mind, and any timing or volume considerations you already know.\n\nYou can also use the form to ask a general question. Only include details you are comfortable sharing.",
+    imageUrl: "/images/coffee/coffee-cherries-hands.jpg",
+    imageAlt: "Coffee prepared for a new partnership",
+    layout: "panel",
+  }),
+  publicSection("partner-with-us-next-steps", "/partner-with-us", 40, {
+    eyebrow: "From enquiry to next step",
+    title: "A clear conversation starts with the right details.",
+    body: "Once you share your enquiry, the team can review what you need and identify the most relevant information to discuss next. Availability, product specifications and partnership options are confirmed directly with Ikamba.\n\nFor an immediate question, use the contact details provided on this page.",
+    imageUrl: "/images/coffee/rwanda-coffee-harvest.jpg",
+    imageAlt: "Coffee being prepared from origin",
+    layout: "editorial",
+  }),
+  publicSection("partner-with-us-how-we-respond", "/partner-with-us", 50, {
+    eyebrow: "What happens next",
+    title: "A thoughtful response begins with your context.",
+    body: "The details you share help the team understand the kind of information that will be most useful. They can follow up on your enquiry and confirm relevant product, supply or partnership details directly with you.\n\nIf your plans are still taking shape, a short note about your questions is a good place to start.",
+    imageUrl: "/images/coffee/rwanda-drying-beds.jpg",
+    imageAlt: "Coffee beds prepared for the next stage of processing",
+    layout: "feature",
+  }),
+  managedSection("about-principle-origin", "/about", 10, {
+    groupKey: "about-principles",
+    number: "01",
+    title: "Begin with origin",
+    body: "Rwanda is the starting point for the coffee and the story Ikamba shares.",
+  }),
+  managedSection("about-principle-care", "/about", 11, {
+    groupKey: "about-principles",
+    number: "02",
+    title: "Care at every stage",
+    body: "Cultivation, preparation, roasting and packaging each deserve attention.",
+  }),
+  managedSection("about-principle-connection", "/about", 12, {
+    groupKey: "about-principles",
+    number: "03",
+    title: "A story to share",
+    body: "Thoughtful coffee begins a conversation between origin and its destination.",
+  }),
+  publicSection("about-why-origin", "/about", 20, {
+    eyebrow: "A story from Rwanda",
+    title: "Coffee is more than what is in the cup.",
+    body: "It carries a sense of place, the work of a season and the care that goes into preparing it. Ikamba Coffee is shaped by those connections and by a belief that the story behind a coffee matters as much as the final format.\n\nOur home is Rwanda. Our work is to help more people discover the coffee and the craft that begin here.",
+    imageUrl: "/images/coffee/rwanda-coffee-hills.jpg",
+    imageAlt: "Green coffee plants following the hills of Rwanda",
+    layout: "feature",
+  }),
+  publicSection("about-people-and-care", "/about", 30, {
+    eyebrow: "People, place & preparation",
+    title: "A connected journey, made of many careful hands.",
+    body: "From the growing landscape to the harvest and the work that follows, each part of the journey contributes to the coffee's identity. Ikamba brings these stages together with respect for origin and attention to the details that can be confirmed for each lot.\n\nThe people and partnerships behind coffee deserve to be part of the story, not hidden behind the final pack.",
+    imageUrl: "/images/coffee/coffee-cherry-sorting.jpg",
+    imageAlt: "Coffee cherries being sorted by hand after harvest",
+    layout: "editorial",
+  }),
+  publicSection("about-made-to-be-shared", "/about", 40, {
+    eyebrow: "From Rwanda, with care",
+    title: "Made for the people who will enjoy it next.",
+    body: "Different people meet coffee in different ways: as a roaster, a hospitality partner, a retailer or someone preparing a cup at home. Ikamba offers a range of formats and welcomes conversations about what is currently available.\n\nWherever the coffee is going, its connection to Rwanda remains part of what makes it meaningful.",
+    imageUrl: "/images/coffee/rwanda-drying-beds.jpg",
+    imageAlt: "Coffee drying in the open air on raised beds in Rwanda",
+    imageCredit: "Photo: Rwanda Green Fund",
+    layout: "panel",
+  }),
+  managedSection("about-invitation", "/about", 50, {
+    eyebrow: "Continue the conversation",
+    title: "Bring the story closer to your market.",
+    body: "Tell us about your market and the coffee format you have in mind. The Ikamba team can help you explore a thoughtful next step.",
+    imageUrl: "/images/about/ikamba-leaf-pattern.png",
+    imageAlt: "Leaf linework artwork inspired by Ikamba Coffee",
+    linkText: "Explore partnerships",
+    linkUrl: "/partnerships",
+  }),
+];
+
 export const defaultCmsData: DefaultCmsData = {
   pages: [
-    page(
-      "page-home",
-      "/",
-      "Home",
-      "Coffee of Rwanda · Grown with purpose",
-      "Rooted in Rwanda.\nMade for the world.",
-      "A connected coffee journey — from fertile hillsides to careful processing, precision roasting and a final pack made ready for every market.",
-      "Ikamba Coffee | Rwandan Coffee, From Farm to Final Pack",
-      "Ikamba Coffee grows, processes, roasts and packages exceptional Rwandan coffee.",
-    ),
+    homePage,
     page(
       "page-origin",
       "/origin",
@@ -83,8 +517,19 @@ export const defaultCmsData: DefaultCmsData = {
       "Work with Ikamba on Rwandan coffee sourcing, supply, distribution and retail.",
       "",
     ),
+    page(
+      "page-about",
+      "/about",
+      "About",
+      "About Ikamba",
+      "A story from Rwanda.\nMade to be shared.",
+      "Ikamba Coffee connects Rwanda's landscape, harvest and craft with the people who will enjoy each cup.",
+      "About Ikamba Coffee | From Rwanda, with care",
+      "Learn about Ikamba Coffee, our connection to Rwanda and the care behind each stage of the coffee journey.",
+      "/images/coffee/coffee-cherries-hands.jpg",
+    ),
   ],
-  sections: [],
+  sections: defaultSections,
   products: [
     {
       id: "product-green",
@@ -172,6 +617,7 @@ export const defaultCmsData: DefaultCmsData = {
         { label: "Origin", href: "/origin" },
         { label: "Journey", href: "/journey" },
         { label: "Coffee", href: "/coffee" },
+        { label: "About", href: "/about" },
         { label: "Partnerships", href: "/partnerships" },
       ],
     },
@@ -204,4 +650,39 @@ export function getDefaultRecords(): CmsRecord[] {
     defaultCmsData.navigation,
     defaultCmsData.settings,
   ];
+}
+
+export function ensureAboutNavigationItem(record: CmsRecord): CmsRecord {
+  const items = record.data["items"];
+  if (
+    record.collection !== "navigation" ||
+    !Array.isArray(items) ||
+    items.some(
+      (item) =>
+        typeof item === "object" &&
+        item !== null &&
+        !Array.isArray(item) &&
+        item["href"] === "/about",
+    )
+  ) {
+    return record;
+  }
+
+  const updatedItems = [...items];
+  const partnershipsIndex = updatedItems.findIndex(
+    (item) =>
+      typeof item === "object" &&
+      item !== null &&
+      !Array.isArray(item) &&
+      item["href"] === "/partnerships",
+  );
+  updatedItems.splice(partnershipsIndex < 0 ? updatedItems.length : partnershipsIndex, 0, {
+    label: "About",
+    href: "/about",
+  });
+  return {
+    ...record,
+    updatedAt: new Date().toISOString(),
+    data: { ...record.data, items: updatedItems },
+  };
 }
