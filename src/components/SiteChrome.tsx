@@ -1,12 +1,14 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ArrowDownRight, ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import officialLightLogo from "@/assets/official-logo-light.png";
 import officialDarkLogo from "@/assets/official-logo-dark.png";
+import { CmsBodyContent } from "@/components/CmsBodyContent";
 import { getCmsImageUrl } from "@/lib/cms-media";
 import { IkambaAssistant } from "@/components/IkambaAssistant";
 import { trackPublicPageView } from "@/lib/cms-server";
+import { serviceLinks } from "@/lib/coffee-catalog";
 import type { AnalyticsDevice, CmsRecord } from "@/lib/cms-types";
 
 const defaultLinks = [
@@ -15,6 +17,8 @@ const defaultLinks = [
   { label: "Coffee", to: "/coffee" },
   { label: "About", to: "/about" },
   { label: "Partnerships", to: "/partnerships" },
+  { label: "Services", to: "/services" },
+  { label: "Media", to: "/media" },
 ] as const;
 const allowedHrefs = [
   "/origin",
@@ -22,6 +26,8 @@ const allowedHrefs = [
   "/coffee",
   "/about",
   "/partnerships",
+  "/services",
+  "/media",
   "/partner-with-us",
 ] as const;
 
@@ -91,17 +97,56 @@ export function SiteHeader({ navigation }: { navigation?: CmsRecord | null | und
             Home
           </Link>
           <span className="nav-divider" />
-          {links.map((link, index) => (
-            <Link
-              key={link.to}
-              to={link.to}
-              className={pathname === link.to ? "active" : ""}
-              aria-current={pathname === link.to ? "page" : undefined}
-            >
-              <span className="nav-index">0{index + 1}</span>
-              {link.label}
-            </Link>
-          ))}
+          {links.map((link) =>
+            link.to === "/services" ? (
+              <details
+                key={link.to}
+                className={`nav-dropdown${pathname === link.to || pathname.startsWith("/services/") ? " active" : ""}`}
+                onMouseEnter={(event) => {
+                  event.currentTarget.open = true;
+                }}
+                onMouseLeave={(event) => {
+                  if (!event.currentTarget.contains(document.activeElement)) {
+                    event.currentTarget.open = false;
+                  }
+                }}
+                onBlur={(event) => {
+                  if (
+                    !(event.relatedTarget instanceof Node) ||
+                    !event.currentTarget.contains(event.relatedTarget)
+                  ) {
+                    event.currentTarget.open = false;
+                  }
+                }}
+              >
+                <summary aria-label="Browse services">
+                  {link.label}
+                  <ChevronDown size={13} aria-hidden="true" />
+                </summary>
+                <div className="nav-dropdown-menu">
+                  <Link to="/services">All services</Link>
+                  {serviceLinks.map((service) => (
+                    <Link
+                      key={service.slug}
+                      to="/$"
+                      params={{ _splat: `services/${service.slug}` }}
+                    >
+                      {service.title}
+                    </Link>
+                  ))}
+                </div>
+              </details>
+            ) : (
+              <Link
+                key={link.to}
+                to={link.to}
+                className={pathname === link.to ? "active" : ""}
+                aria-current={pathname === link.to ? "page" : undefined}
+              >
+                {link.label}
+              </Link>
+            ),
+          )}
         </nav>
         <div className="header-actions">
           <Link to="/partner-with-us" className="header-contact">
@@ -133,21 +178,45 @@ export function SiteHeader({ navigation }: { navigation?: CmsRecord | null | und
               Home
               <ArrowUpRight size={18} />
             </Link>
-            {links.map((link, index) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                className={pathname === link.to ? "active" : ""}
-                onClick={() => setOpen(false)}
-                aria-current={pathname === link.to ? "page" : undefined}
-              >
-                <span>
-                  <small>0{index + 1}</small>
-                  {link.label}
-                </span>
-                <ArrowUpRight size={18} />
-              </Link>
-            ))}
+            {links.map((link) =>
+              link.to === "/services" ? (
+                <details
+                  key={link.to}
+                  className={`mobile-nav-dropdown${pathname === link.to || pathname.startsWith("/services/") ? " active" : ""}`}
+                >
+                  <summary>
+                    <span>{link.label}</span>
+                    <ChevronDown size={18} aria-hidden="true" />
+                  </summary>
+                  <div>
+                    <Link to="/services" onClick={() => setOpen(false)}>
+                      All services
+                    </Link>
+                    {serviceLinks.map((service) => (
+                      <Link
+                        key={service.slug}
+                        to="/$"
+                        params={{ _splat: `services/${service.slug}` }}
+                        onClick={() => setOpen(false)}
+                      >
+                        {service.title}
+                      </Link>
+                    ))}
+                  </div>
+                </details>
+              ) : (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  className={pathname === link.to ? "active" : ""}
+                  onClick={() => setOpen(false)}
+                  aria-current={pathname === link.to ? "page" : undefined}
+                >
+                  <span>{link.label}</span>
+                  <ArrowUpRight size={18} />
+                </Link>
+              ),
+            )}
           </nav>
         </div>
       )}
@@ -323,7 +392,7 @@ export function PageContentSections({
           : (defaultImageAltTexts[section.slug] ?? savedImageAlt);
         const title =
           typeof section.data["title"] === "string" ? section.data["title"] : section.slug;
-        const body = typeof section.data["body"] === "string" ? section.data["body"] : "";
+        const body = section.data["body"];
         const savedLayout = section.data["layout"];
         const layout =
           typeof savedLayout === "string" &&
@@ -349,12 +418,7 @@ export function PageContentSections({
                 <p className="section-kicker">{section.data["eyebrow"]}</p>
               )}
               <h2>{title}</h2>
-              {body
-                .split(/\n{2,}/)
-                .filter(Boolean)
-                .map((paragraph, index) => (
-                  <p key={index}>{paragraph}</p>
-                ))}
+              <CmsBodyContent value={body} variant="section" />
             </div>
           </section>
         );

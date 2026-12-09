@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { ensureAboutNavigationItem, getDefaultRecords } from "./cms-defaults";
+import { ensureDefaultNavigationItems, getDefaultRecords } from "./cms-defaults";
 import { cmsCollections, isCmsJson, type CmsCollection, type CmsRecord } from "./cms-types";
 
 const stateFormat = "ikamba-local-cms";
@@ -118,35 +118,40 @@ export async function getLocalCmsRecords() {
   return serialize(async () => {
     const state = await readState();
     const defaults = getDefaultRecords();
-    const existingSectionSlugs = new Set(
-      state.records
-        .filter((record) => record.collection === "sections")
-        .map((record) => record.slug),
-    );
-    const missingSections = defaults.filter(
-      (record) => record.collection === "sections" && !existingSectionSlugs.has(record.slug),
-    );
     let updated = false;
-    if (missingSections.length) {
-      state.records.push(...missingSections);
-      updated = true;
-    }
-    const aboutPage = defaults.find(
-      (record) => record.collection === "pages" && record.slug === "/about",
+    const defaultsToSync = defaults.filter(
+      (record) =>
+        record.collection === "sections" ||
+        record.collection === "articles" ||
+        (record.collection === "pages" &&
+          ["/about", "/services", "/media"].includes(record.slug)) ||
+        record.collection === "settings",
     );
-    if (
-      aboutPage &&
-      !state.records.some((record) => record.collection === "pages" && record.slug === "/about")
-    ) {
-      state.records.push(aboutPage);
-      updated = true;
+    for (const defaultRecord of defaultsToSync) {
+      const index = state.records.findIndex(
+        (record) =>
+          record.collection === defaultRecord.collection && record.slug === defaultRecord.slug,
+      );
+      if (index < 0) {
+        state.records.push(defaultRecord);
+        updated = true;
+        continue;
+      }
+      const existing = state.records[index]!;
+      if (
+        existing.updatedAt === defaultRecord.updatedAt &&
+        JSON.stringify(existing.data) !== JSON.stringify(defaultRecord.data)
+      ) {
+        state.records[index] = defaultRecord;
+        updated = true;
+      }
     }
     const navigationIndex = state.records.findIndex(
       (record) => record.collection === "navigation" && record.slug === "main",
     );
     if (navigationIndex >= 0) {
       const currentNavigation = state.records[navigationIndex]!;
-      const navigation = ensureAboutNavigationItem(currentNavigation);
+      const navigation = ensureDefaultNavigationItems(currentNavigation);
       if (navigation !== currentNavigation) {
         state.records[navigationIndex] = navigation;
         updated = true;

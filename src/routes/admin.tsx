@@ -40,6 +40,7 @@ import {
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import "@/cms.css";
 import { getCmsImageUrl, getCmsVideoUrl } from "@/lib/cms-media";
+import { getCmsBodyBlocks, type CmsBodyBlock } from "@/lib/cms-body";
 import { defaultHomeHeroSlides, getHomeHeroSlides, type HomeHeroSlide } from "@/lib/cms-home-hero";
 import heroImage from "@/assets/ikamba-hero.jpg";
 import farmImage from "@/assets/ikamba-farm.jpg";
@@ -89,14 +90,37 @@ const builtInImages: BuiltInImage[] = [
   { name: "Rwandan drying beds", url: "/images/coffee/rwanda-drying-beds.jpg" },
   { name: "Coffee cherry sorting", url: "/images/coffee/coffee-cherry-sorting.jpg" },
   { name: "Rwanda coffee harvest", url: "/images/coffee/rwanda-coffee-harvest.jpg" },
+  { name: "Coffee roasting", url: "/images/coffee/coffee-roasting.jpg" },
+  { name: "Ikamba coffee packaging", url: "/images/coffee/ikamba-coffee-packaging.jpg" },
   { name: "Rwanda coffee hero", url: heroImage },
   { name: "Coffee farm", url: farmImage },
   { name: "Coffee roasting", url: roastImage },
   { name: "Ikamba coffee package", url: packageImage },
   { name: "Golden olive botanical pattern", url: goldenOliveVine },
   { name: "Ikamba leaf artwork", url: "/images/about/ikamba-leaf-pattern.png" },
+  { name: "Coffee workers at harvest", url: "/images/about/coffee-sorting-team.jpg" },
   { name: "Ikamba dark logo", url: officialDarkLogo },
   { name: "Ikamba light logo", url: officialLightLogo },
+];
+
+const cmsPageOptions = [
+  { slug: "/", label: "Home" },
+  { slug: "/origin", label: "Origin" },
+  { slug: "/journey", label: "Journey" },
+  { slug: "/coffee", label: "Coffee" },
+  { slug: "/about", label: "About" },
+  { slug: "/partnerships", label: "Partnerships" },
+  { slug: "/services", label: "Services" },
+  { slug: "/media", label: "Media" },
+  { slug: "/partner-with-us", label: "Partner with us" },
+];
+
+const sectionLayoutOptions = [
+  { value: "split", label: "Balanced split" },
+  { value: "reverse", label: "Image on the opposite side" },
+  { value: "feature", label: "Full-width image feature" },
+  { value: "editorial", label: "Editorial layout" },
+  { value: "panel", label: "Dark panel" },
 ];
 
 function getDefaultHeroImage(index: number) {
@@ -140,6 +164,11 @@ function getDefaultRecordImage(record: CmsRecord, field: string): string | undef
       "journey-connected-craft": "/images/coffee/coffee-cherry-sorting.jpg",
       "journey-ready-for-market": "/images/coffee/rwanda-drying-beds.jpg",
       "journey-cherry-to-bean": "/images/coffee/coffee-cherries-hands.jpg",
+      "journey-step-harvesting": "/images/coffee/rwanda-coffee-harvest.jpg",
+      "journey-step-processing": "/images/coffee/coffee-cherry-sorting.jpg",
+      "journey-step-drying": "/images/coffee/rwanda-drying-beds.jpg",
+      "journey-step-roasting": "/images/coffee/coffee-roasting.jpg",
+      "journey-step-packaging": "/images/coffee/ikamba-coffee-packaging.jpg",
       "coffee-choose-a-format": "/images/coffee/rwanda-coffee-harvest.jpg",
       "coffee-market-ready": "/images/coffee/coffee-cherry-sorting.jpg",
       "coffee-from-origin-to-format": "/images/coffee/rwanda-drying-beds.jpg",
@@ -152,6 +181,7 @@ function getDefaultRecordImage(record: CmsRecord, field: string): string | undef
       "about-why-origin": "/images/coffee/rwanda-coffee-hills.jpg",
       "about-people-and-care": "/images/coffee/coffee-cherry-sorting.jpg",
       "about-made-to-be-shared": "/images/coffee/rwanda-drying-beds.jpg",
+      "about-team": "/images/about/coffee-sorting-team.jpg",
     };
     return sectionImages[record.slug];
   }
@@ -1092,12 +1122,13 @@ function AnalyticsPanel() {
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
   const [days, setDays] = useState<AnalyticsPeriod>(30);
+  const [selectedDate, setSelectedDate] = useState("");
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError("");
-    void getCmsAnalytics({ data: { days } })
+    void getCmsAnalytics({ data: { days, ...(selectedDate ? { date: selectedDate } : {}) } })
       .then((result) => {
         if (active) setData(result);
       })
@@ -1112,7 +1143,7 @@ function AnalyticsPanel() {
     return () => {
       active = false;
     };
-  }, [days, refreshKey]);
+  }, [days, refreshKey, selectedDate]);
 
   const maximum = Math.max(1, ...(data?.daily.map((item) => item.views) ?? []));
   const points =
@@ -1133,7 +1164,9 @@ function AnalyticsPanel() {
     <div className="cms-analytics">
       <div className="cms-analytics-heading">
         <div>
-          <span className="cms-eyebrow">AUDIENCE · LAST {days} DAYS</span>
+          <span className="cms-eyebrow">
+            AUDIENCE · {selectedDate ? selectedDate : `LAST ${days} DAYS`}
+          </span>
           <h2>Visit analytics</h2>
           <p>
             Page views, not unique people. Device type is estimated from screen width; no visitor
@@ -1149,12 +1182,32 @@ function AnalyticsPanel() {
                 className={days === period ? "is-active" : ""}
                 aria-pressed={days === period}
                 onClick={() => setDays(period)}
-                disabled={loading}
+                disabled={loading || Boolean(selectedDate)}
               >
                 {period} days
               </button>
             ))}
           </div>
+          <label className="cms-analytics-date">
+            <span>Choose a day</span>
+            <input
+              type="date"
+              value={selectedDate}
+              max={new Date().toISOString().slice(0, 10)}
+              onChange={(event) => setSelectedDate(event.target.value)}
+              disabled={loading}
+            />
+          </label>
+          {selectedDate && (
+            <button
+              type="button"
+              className="cms-secondary-button"
+              onClick={() => setSelectedDate("")}
+              disabled={loading}
+            >
+              Clear date
+            </button>
+          )}
           <button
             type="button"
             className="cms-secondary-button"
@@ -1182,18 +1235,24 @@ function AnalyticsPanel() {
         <>
           <div className="cms-analytics-stats">
             <article className="cms-analytics-stat">
-              <span>Page views · {days} days</span>
+              <span>Page views · {selectedDate ? selectedDate : `${days} days`}</span>
               <strong>{data.totalViews.toLocaleString()}</strong>
               <small>
-                {data.changePercent === null
-                  ? "No previous-period baseline"
-                  : `${data.changePercent > 0 ? "+" : ""}${data.changePercent}% vs previous ${days} days`}
+                {selectedDate
+                  ? "Recorded on the selected date"
+                  : data.changePercent === null
+                    ? "No previous-period baseline"
+                    : `${data.changePercent > 0 ? "+" : ""}${data.changePercent}% vs previous ${days} days`}
               </small>
             </article>
             <article className="cms-analytics-stat">
-              <span>Page views · today</span>
-              <strong>{data.todayViews.toLocaleString()}</strong>
-              <small>Recorded so far today</small>
+              <span>{selectedDate ? "Selected date" : "Page views · today"}</span>
+              <strong>
+                {selectedDate ? data.totalViews.toLocaleString() : data.todayViews.toLocaleString()}
+              </strong>
+              <small>
+                {selectedDate ? "Total recorded for this day" : "Recorded so far today"}
+              </small>
             </article>
             <article className="cms-analytics-stat">
               <span>Average views · daily</span>
@@ -1211,7 +1270,7 @@ function AnalyticsPanel() {
               <div className="cms-panel-heading">
                 <div>
                   <span className="cms-eyebrow">DAILY ACTIVITY</span>
-                  <h3>Page views over time</h3>
+                  <h3>{selectedDate ? `Page views on ${selectedDate}` : "Page views over time"}</h3>
                 </div>
                 <span className="cms-analytics-period">{days} days</span>
               </div>
@@ -1222,7 +1281,11 @@ function AnalyticsPanel() {
                       viewBox="0 0 100 100"
                       preserveAspectRatio="none"
                       role="img"
-                      aria-label={`Daily page views over the last ${days} days.`}
+                      aria-label={
+                        selectedDate
+                          ? `Page views on ${selectedDate}.`
+                          : `Daily page views over the last ${days} days.`
+                      }
                     >
                       <line x1="0" x2="100" y1="10" y2="10" />
                       <line x1="0" x2="100" y1="50" y2="50" />
@@ -1746,7 +1809,8 @@ function CollectionEditor({
               </select>
             </label>
             <p className="cms-page-section-tip">
-              Hidden sections stay saved. Publish a section to show it again.
+              Select a section to edit its page, order, layout, images and body. Hidden sections
+              stay saved and can be published again.
             </p>
           </>
         )}
@@ -1762,7 +1826,7 @@ function CollectionEditor({
               <span className="cms-record-item-meta">
                 <i className={`cms-status-dot cms-status-dot-${record.status}`} />
                 {collection === "sections"
-                  ? `${pageLabel(String(record.data["pageSlug"] ?? "/"))} · ${record.status}`
+                  ? `${pageLabel(String(record.data["pageSlug"] ?? "/"))} · Order ${String(record.data["position"] ?? "—")} · ${record.status}`
                   : `${record.status} · ${record.slug || "No URL"}`}
               </span>
             </button>
@@ -1827,6 +1891,8 @@ const navigationDestinations = [
   { href: "/coffee", label: "Coffee" },
   { href: "/about", label: "About" },
   { href: "/partnerships", label: "Partnerships" },
+  { href: "/services", label: "Services" },
+  { href: "/media", label: "Media" },
   { href: "/partner-with-us", label: "Partner with us" },
 ] as const;
 
@@ -2101,6 +2167,15 @@ function RecordForm({
         </div>
         <span className={`cms-status cms-status-${record.status}`}>{record.status}</span>
       </div>
+      {isSection && (
+        <div className="cms-section-editor-note">
+          <PanelTop size={17} aria-hidden="true" />
+          <p>
+            Edit this section’s page, display order, layout, images and content. Lower order numbers
+            appear earlier on the page.
+          </p>
+        </div>
+      )}
       <label className="cms-field">
         <span>{isManagedSection ? "Section ID" : "URL slug / identifier"}</span>
         <input
@@ -2143,6 +2218,25 @@ function RecordForm({
                 {field}: {String(value)}
               </p>
             );
+          if (
+            field === "body" &&
+            (record.collection === "articles" || (isSection && !isManagedSection))
+          ) {
+            return (
+              <div className="cms-field-wide" key={field}>
+                <CmsBodyEditor
+                  value={value}
+                  builtInImages={builtInImages}
+                  mediaRecords={mediaRecords}
+                  busy={busy}
+                  onUpload={onUpload}
+                  onChange={(blocks) =>
+                    onUpdate({ ...record, data: { ...record.data, body: blocks } })
+                  }
+                />
+              </div>
+            );
+          }
           const renderedValue = typeof value === "string" ? value : JSON.stringify(value, null, 2);
           const isLong =
             [
@@ -2175,6 +2269,49 @@ function RecordForm({
                   <option value="seo">SEO editor</option>
                   <option value="admin">Administrator</option>
                 </select>
+              ) : field === "pageSlug" && isSection ? (
+                <>
+                  <select
+                    value={renderedValue}
+                    onChange={(event) => updateField(field, event.target.value)}
+                  >
+                    {!cmsPageOptions.some((page) => page.slug === renderedValue) && (
+                      <option value={renderedValue}>{renderedValue}</option>
+                    )}
+                    {cmsPageOptions.map((page) => (
+                      <option key={page.slug} value={page.slug}>
+                        {page.label}
+                      </option>
+                    ))}
+                  </select>
+                  <small className="cms-field-hint">
+                    Choose which public page displays this section.
+                  </small>
+                </>
+              ) : field === "layout" && isSection && !isManagedSection ? (
+                <select
+                  value={renderedValue}
+                  onChange={(event) => updateField(field, event.target.value)}
+                >
+                  {sectionLayoutOptions.map((layout) => (
+                    <option key={layout.value} value={layout.value}>
+                      {layout.label}
+                    </option>
+                  ))}
+                </select>
+              ) : field === "position" && isSection ? (
+                <>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={renderedValue}
+                    onChange={(event) => updateField(field, event.target.value)}
+                  />
+                  <small className="cms-field-hint">
+                    Use a smaller number to move this section higher on the page.
+                  </small>
+                </>
               ) : field === "type" && record.collection === "testimonials" ? (
                 <select
                   value={renderedValue}
@@ -2289,6 +2426,267 @@ function RecordForm({
         Changes to published content appear on the website after saving.
       </p>
     </form>
+  );
+}
+
+function CmsBodyEditor({
+  value,
+  builtInImages,
+  mediaRecords,
+  busy,
+  onUpload,
+  onChange,
+}: {
+  value: CmsJson;
+  builtInImages: BuiltInImage[];
+  mediaRecords: CmsRecord[];
+  busy: boolean;
+  onUpload: (event: ChangeEvent<HTMLInputElement>, onUploaded?: (url: string) => void) => void;
+  onChange: (blocks: CmsBodyBlock[]) => void;
+}) {
+  const blocks = getCmsBodyBlocks(value);
+  const uploadedImages = mediaRecords.filter((media) =>
+    String(media.data["contentType"] ?? "").startsWith("image/"),
+  );
+  const updateBlock = (index: number, block: CmsBodyBlock) => {
+    onChange(blocks.map((current, position) => (position === index ? block : current)));
+  };
+  const moveBlock = (index: number, offset: -1 | 1) => {
+    const target = index + offset;
+    if (target < 0 || target >= blocks.length) return;
+    const next = [...blocks];
+    [next[index], next[target]] = [next[target]!, next[index]!];
+    onChange(next);
+  };
+  const addBlock = (type: CmsBodyBlock["type"]) => {
+    const block: CmsBodyBlock =
+      type === "image"
+        ? { type, imageUrl: "", alt: "", caption: "" }
+        : type === "quote"
+          ? { type, text: "", attribution: "" }
+          : { type, text: "" };
+    onChange([...blocks, block]);
+  };
+  const blockLabel = (block: CmsBodyBlock) =>
+    block.type === "paragraph"
+      ? "Paragraph"
+      : block.type === "heading"
+        ? "Subheading"
+        : block.type === "quote"
+          ? "Quote"
+          : "Image";
+
+  return (
+    <section className="cms-body-editor" aria-label="Story body editor">
+      <div className="cms-body-editor-heading">
+        <div>
+          <span className="cms-eyebrow">STORY BUILDER</span>
+          <h3>Body content</h3>
+          <p>Add text, subheadings, quotes or images, then arrange them in reading order.</p>
+        </div>
+        <div className="cms-body-editor-add">
+          <button
+            type="button"
+            className="cms-secondary-button"
+            onClick={() => addBlock("paragraph")}
+            disabled={busy}
+          >
+            <Plus size={14} /> Paragraph
+          </button>
+          <button
+            type="button"
+            className="cms-secondary-button"
+            onClick={() => addBlock("heading")}
+            disabled={busy}
+          >
+            <Plus size={14} /> Subheading
+          </button>
+          <button
+            type="button"
+            className="cms-secondary-button"
+            onClick={() => addBlock("quote")}
+            disabled={busy}
+          >
+            <Plus size={14} /> Quote
+          </button>
+          <button
+            type="button"
+            className="cms-secondary-button"
+            onClick={() => addBlock("image")}
+            disabled={busy}
+          >
+            <ImagePlus size={14} /> Image
+          </button>
+        </div>
+      </div>
+      {blocks.length ? (
+        <ol className="cms-body-block-list">
+          {blocks.map((block, index) => (
+            <li className="cms-body-block-card" key={`${index}-${block.type}`}>
+              <div className="cms-body-block-card-heading">
+                <div>
+                  <span>BLOCK {String(index + 1).padStart(2, "0")}</span>
+                  <strong>{blockLabel(block)}</strong>
+                </div>
+                <div className="cms-body-block-actions">
+                  <button
+                    type="button"
+                    className="cms-icon-button"
+                    aria-label={`Move ${blockLabel(block).toLowerCase()} up`}
+                    onClick={() => moveBlock(index, -1)}
+                    disabled={busy || index === 0}
+                  >
+                    <ArrowUp size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="cms-icon-button"
+                    aria-label={`Move ${blockLabel(block).toLowerCase()} down`}
+                    onClick={() => moveBlock(index, 1)}
+                    disabled={busy || index === blocks.length - 1}
+                  >
+                    <ArrowDown size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="cms-icon-button cms-delete-icon"
+                    aria-label={`Remove ${blockLabel(block).toLowerCase()}`}
+                    onClick={() => onChange(blocks.filter((_, position) => position !== index))}
+                    disabled={busy}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </div>
+              {block.type === "image" ? (
+                <div className="cms-body-image-fields">
+                  <label className="cms-field">
+                    <span>Choose an image</span>
+                    <select
+                      value={block.imageUrl}
+                      disabled={busy}
+                      onChange={(event) =>
+                        updateBlock(index, { ...block, imageUrl: event.target.value })
+                      }
+                    >
+                      <option value="">Select from the image library</option>
+                      {block.imageUrl &&
+                        !builtInImages.some((image) => image.url === block.imageUrl) &&
+                        !uploadedImages.some((image) => image.data["url"] === block.imageUrl) && (
+                          <option value={block.imageUrl}>Current image</option>
+                        )}
+                      <optgroup label="Website images">
+                        {builtInImages.map((image) => (
+                          <option key={image.url} value={image.url}>
+                            {image.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                      {uploadedImages.length > 0 && (
+                        <optgroup label="Uploaded images">
+                          {uploadedImages.map((image) => (
+                            <option key={image.id} value={String(image.data["url"] ?? "")}>
+                              {String(image.data["name"] ?? image.slug)}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                    </select>
+                  </label>
+                  <label className="cms-primary-button cms-upload-button cms-field-upload">
+                    <ImagePlus size={14} />
+                    Upload image
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      aria-label="Upload an image for this body block"
+                      disabled={busy}
+                      onChange={(event) =>
+                        onUpload(event, (url) => updateBlock(index, { ...block, imageUrl: url }))
+                      }
+                    />
+                  </label>
+                  {getCmsImageUrl(block.imageUrl) && (
+                    <img
+                      className="cms-body-image-preview"
+                      src={getCmsImageUrl(block.imageUrl)}
+                      alt={block.alt || "Selected image preview"}
+                    />
+                  )}
+                  <label className="cms-field cms-body-image-alt">
+                    <span>Image description (alt text)</span>
+                    <input
+                      value={block.alt}
+                      maxLength={240}
+                      disabled={busy}
+                      onChange={(event) =>
+                        updateBlock(index, { ...block, alt: event.target.value })
+                      }
+                    />
+                  </label>
+                  <label className="cms-field cms-body-image-caption">
+                    <span>Caption (optional)</span>
+                    <input
+                      value={block.caption}
+                      maxLength={240}
+                      disabled={busy}
+                      onChange={(event) =>
+                        updateBlock(index, { ...block, caption: event.target.value })
+                      }
+                    />
+                  </label>
+                  <small className="cms-field-hint">
+                    Choose an existing image or upload a JPEG, PNG, WebP or AVIF file (up to 4 MB).
+                  </small>
+                </div>
+              ) : (
+                <div className="cms-body-text-fields">
+                  <label className="cms-field">
+                    <span>{block.type === "heading" ? "Subheading text" : "Text"}</span>
+                    {block.type === "heading" ? (
+                      <input
+                        value={block.text}
+                        maxLength={180}
+                        disabled={busy}
+                        onChange={(event) =>
+                          updateBlock(index, { ...block, text: event.target.value })
+                        }
+                      />
+                    ) : (
+                      <textarea
+                        rows={block.type === "quote" ? 3 : 5}
+                        value={block.text}
+                        disabled={busy}
+                        onChange={(event) =>
+                          updateBlock(index, { ...block, text: event.target.value })
+                        }
+                      />
+                    )}
+                  </label>
+                  {block.type === "quote" && (
+                    <label className="cms-field">
+                      <span>Attribution (optional)</span>
+                      <input
+                        value={block.attribution}
+                        maxLength={120}
+                        disabled={busy}
+                        onChange={(event) =>
+                          updateBlock(index, { ...block, attribution: event.target.value })
+                        }
+                      />
+                    </label>
+                  )}
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="cms-body-editor-empty">
+          This story has no body blocks yet. Add a paragraph or image to begin.
+        </p>
+      )}
+    </section>
   );
 }
 

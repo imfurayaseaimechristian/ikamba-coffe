@@ -29,6 +29,12 @@ function PartnerWithUsPage() {
     "contactEmail",
     "info@ikambacoffee.com",
   );
+  const contactPhone = getRecordText(cms.settings ?? undefined, "contactPhone", "+250 794 982 978");
+  const contactAddress = getRecordText(
+    cms.settings ?? undefined,
+    "address",
+    "Kicukiro, Kigali City, Rwanda",
+  );
   const heading = getManagedSection(cms.sections, "partner-with-us-heading");
   const inquiry = getManagedSection(cms.sections, "partner-with-us-inquiry");
 
@@ -44,6 +50,8 @@ function PartnerWithUsPage() {
       {inquiry && (
         <PartnershipInquiry
           contactEmail={contactEmail}
+          contactPhone={contactPhone}
+          contactAddress={contactAddress}
           compact
           content={{
             eyebrow: getRecordText(inquiry, "eyebrow", ""),

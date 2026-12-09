@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Coffee, Pause, Play, Store, Utensils } from "lucide-react";
+import { useState } from "react";
 import {
   PageContentSections,
   RouteUnavailable,
@@ -46,6 +48,12 @@ function PartnershipsPage() {
     "contactEmail",
     "info@ikambacoffee.com",
   );
+  const contactPhone = getRecordText(cms.settings ?? undefined, "contactPhone", "+250 794 982 978");
+  const contactAddress = getRecordText(
+    cms.settings ?? undefined,
+    "address",
+    "Kicukiro, Kigali City, Rwanda",
+  );
   return (
     <main className="site-page inner-page">
       <SiteHeader navigation={cms.navigation} />
@@ -80,13 +88,15 @@ function PartnershipsPage() {
               </div>
             </div>
           ) : (
-            <p className="partners-empty">{getRecordText(showcase, "emptyMessage", "")}</p>
+            <PartnerConceptCarousel emptyMessage={getRecordText(showcase, "emptyMessage", "")} />
           )}
         </section>
       )}
       {inquiry && (
         <PartnershipInquiry
           contactEmail={contactEmail}
+          contactPhone={contactPhone}
+          contactAddress={contactAddress}
           content={{
             eyebrow: getRecordText(inquiry, "eyebrow", ""),
             title: getRecordText(inquiry, "title", ""),
@@ -99,6 +109,85 @@ function PartnershipsPage() {
       )}
       <SiteFooter navigation={cms.navigation} settingsRecord={cms.settings} />
     </main>
+  );
+}
+
+const partnerConcepts = [
+  {
+    name: "Highland Roast Co.",
+    focus: "Specialty roaster · Illustrative",
+    description: "A sample profile for a roaster looking to connect customers with Rwandan origin.",
+    icon: Coffee,
+  },
+  {
+    name: "Kivu Table Collective",
+    focus: "Hospitality · Illustrative",
+    description: "A sample profile for a hospitality partner exploring roasted coffee supply.",
+    icon: Utensils,
+  },
+  {
+    name: "Origin Market House",
+    focus: "Retail · Illustrative",
+    description: "A sample profile for a retailer considering coffee formats for its market.",
+    icon: Store,
+  },
+];
+
+function PartnerConceptCarousel({ emptyMessage }: { emptyMessage: string }) {
+  const [isPaused, setIsPaused] = useState(false);
+
+  return (
+    <div className={`partner-concept-carousel${isPaused ? " is-paused" : ""}`}>
+      <p className="partner-concept-disclaimer">
+        Illustrative partner profiles only — these are placeholders, not current Ikamba partners.
+      </p>
+      <div
+        className="partners-marquee partner-concept-marquee"
+        role="region"
+        aria-label="Illustrative partner profiles"
+      >
+        <div className="partners-marquee-track">
+          <PartnerConceptGroup />
+          <PartnerConceptGroup decorative />
+        </div>
+      </div>
+      <div className="partner-concept-footer">
+        <small>{emptyMessage}</small>
+        <button
+          type="button"
+          className="partner-concept-toggle"
+          onClick={() => setIsPaused((paused) => !paused)}
+          aria-label={
+            isPaused ? "Resume partner profile movement" : "Pause partner profile movement"
+          }
+          aria-pressed={isPaused}
+        >
+          {isPaused ? <Play size={15} /> : <Pause size={15} />}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function PartnerConceptGroup({ decorative = false }: { decorative?: boolean }) {
+  return (
+    <div className="partners-marquee-group partner-concept-group" aria-hidden={decorative}>
+      {partnerConcepts.map((concept) => {
+        const Icon = concept.icon;
+        return (
+          <article className="partner-concept-card" key={concept.name}>
+            <span className="partner-concept-mark" aria-hidden="true">
+              <Icon size={25} strokeWidth={1.7} />
+            </span>
+            <div className="partner-concept-copy">
+              <span>{concept.focus}</span>
+              <h3>{concept.name}</h3>
+              <p>{concept.description}</p>
+            </div>
+          </article>
+        );
+      })}
+    </div>
   );
 }
 

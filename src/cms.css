@@ -2483,8 +2483,7 @@
   --cms-line: #e2e9df;
   --cms-green: #2e6847;
   background:
-    radial-gradient(ellipse at 86% 0, rgba(220, 229, 207, 0.34), transparent 34%),
-    #f4f6f1;
+    radial-gradient(ellipse at 86% 0, rgba(220, 229, 207, 0.34), transparent 34%), #f4f6f1;
 }
 
 .cms-sidebar {
@@ -2765,7 +2764,9 @@
 .cms-home-hero-heading h3 {
   margin: 6px 0 4px;
   color: #2e4635;
-  font: 400 24px/1.1 "Instrument Serif", serif;
+  font:
+    400 24px/1.1 "Instrument Serif",
+    serif;
 }
 
 .cms-home-hero-heading p,
@@ -2862,5 +2863,215 @@
   .cms-home-hero-slide-fields > .cms-field:nth-child(3),
   .cms-home-hero-slide-fields > .cms-field:nth-child(5) {
     grid-column: auto;
+  }
+}
+
+.cms-section-editor-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: -4px 0 18px;
+  padding: 11px 13px;
+  border: 1px solid #e3eadf;
+  border-radius: 9px;
+  background: #f5f8f2;
+  color: #647664;
+}
+
+.cms-section-editor-note svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #66836a;
+}
+
+.cms-section-editor-note p {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.cms-body-editor {
+  display: grid;
+  gap: 14px;
+  margin: 8px 0 18px;
+  padding: 18px;
+  border: 1px solid #e1e9df;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #f8faf6, #f3f7f1);
+}
+
+.cms-body-editor-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.cms-body-editor-heading h3 {
+  margin: 5px 0 4px;
+  color: #2e4635;
+  font:
+    400 24px/1.1 "Instrument Serif",
+    serif;
+}
+
+.cms-body-editor-heading p {
+  margin: 0;
+  color: #79867b;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.cms-body-editor-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.cms-body-editor-add .cms-secondary-button {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 9px;
+}
+
+.cms-body-block-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cms-body-block-card {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid #e5ebe2;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 5px 16px rgb(34 54 38 / 3%);
+}
+
+.cms-body-block-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.cms-body-block-card-heading > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.cms-body-block-card-heading span {
+  color: #9aa79b;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.cms-body-block-card-heading strong {
+  color: #3c5341;
+  font-size: 10px;
+}
+
+.cms-body-block-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.cms-body-block-actions .cms-icon-button {
+  width: 28px;
+  height: 28px;
+}
+
+.cms-body-text-fields,
+.cms-body-image-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+
+.cms-body-text-fields > .cms-field,
+.cms-body-image-fields > .cms-field:first-child,
+.cms-body-image-preview,
+.cms-body-image-fields > .cms-field-hint {
+  grid-column: 1 / -1;
+}
+
+.cms-body-image-fields > .cms-field-upload {
+  width: max-content;
+  align-self: start;
+  margin-bottom: 13px;
+}
+
+.cms-body-image-preview {
+  width: min(100%, 520px);
+  max-height: 220px;
+  margin: 0 0 12px;
+  border: 1px solid #e2e8df;
+  border-radius: 9px;
+  background: #f2f5ef;
+  object-fit: contain;
+}
+
+.cms-body-image-fields > .cms-field-hint {
+  margin: -3px 0 2px;
+}
+
+.cms-body-editor-empty {
+  margin: 0;
+  padding: 18px;
+  border: 1px dashed #cfd9cc;
+  border-radius: 9px;
+  color: #79867b;
+  font-size: 10px;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.cms-body-editor button:disabled,
+.cms-body-editor input:disabled,
+.cms-body-editor select:disabled,
+.cms-body-editor textarea:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+@media (max-width: 720px) {
+  .cms-body-editor {
+    padding: 13px;
+  }
+
+  .cms-body-editor-heading {
+    display: grid;
+  }
+
+  .cms-body-editor-add {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cms-body-editor-add .cms-secondary-button {
+    justify-content: center;
+  }
+
+  .cms-body-text-fields,
+  .cms-body-image-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .cms-body-text-fields > .cms-field,
+  .cms-body-image-fields > .cms-field,
+  .cms-body-image-preview,
+  .cms-body-image-fields > .cms-field-hint {
+    grid-column: auto;
+  }
+
+  .cms-body-image-fields > .cms-field-upload {
+    width: 100%;
   }
 }

@@ -41,11 +41,15 @@ export type PartnershipInquiryContent = {
 
 export function PartnershipInquiry({
   contactEmail,
+  contactPhone,
+  contactAddress,
   compact = false,
   initialInterest = cmsInquiryInterests[0],
   content,
 }: {
   contactEmail: string;
+  contactPhone: string;
+  contactAddress: string;
   compact?: boolean;
   initialInterest?: CmsInquiryInterest;
   content?: PartnershipInquiryContent;
@@ -138,6 +142,23 @@ export function PartnershipInquiry({
               </li>
             ))}
           </ol>
+        </div>
+        <div className="partnership-contact-details">
+          <p>Contact Ikamba</p>
+          <ul>
+            <li>
+              <span>Phone</span>
+              <a href={`tel:${contactPhone.replace(/[^\d+]/g, "")}`}>{contactPhone}</a>
+            </li>
+            <li>
+              <span>Email</span>
+              <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
+            </li>
+            <li>
+              <span>Address</span>
+              <address>{contactAddress}</address>
+            </li>
+          </ul>
         </div>
       </div>
       <form
@@ -237,11 +258,6 @@ export function PartnershipInquiry({
         <button type="submit" className="button-primary-new" disabled={submitting}>
           {submitting ? "Sending…" : "Send inquiry"} <ArrowRight size={18} />
         </button>
-        {contactEmail && (
-          <p className="contact-email-note">
-            Prefer email? <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
-          </p>
-        )}
       </form>
     </section>
   );

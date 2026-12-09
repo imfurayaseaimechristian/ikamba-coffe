@@ -52,6 +52,7 @@ function JourneyPage() {
   );
   const heroImageUrl = getCmsImageUrl(page.data["heroImage"]) ?? heroImage;
   const steps = getManagedSectionGroup(cms.sections, "/journey", "journey-steps");
+  const commitments = getManagedSectionGroup(cms.sections, "/journey", "journey-community");
   const precision = getManagedSection(cms.sections, "journey-precision");
   const next = getManagedSection(cms.sections, "journey-next");
   const stepIcons = { Sprout, Bean, Coffee, PackageCheck };
@@ -71,11 +72,32 @@ function JourneyPage() {
         </div>
       </section>
       {steps.length > 0 && (
-        <section className="journey-timeline">
-          {steps.map((step) => {
+        <section className="journey-timeline" aria-label="Coffee journey, step by step">
+          {steps.map((step, index) => {
             const Icon = stepIcons[String(step.data["icon"]) as keyof typeof stepIcons] ?? Bean;
+            const stepImage =
+              getCmsImageUrl(step.data["imageUrl"]) ??
+              {
+                "journey-step-harvesting": "/images/coffee/rwanda-coffee-harvest.jpg",
+                "journey-step-processing": "/images/coffee/coffee-cherry-sorting.jpg",
+                "journey-step-drying": "/images/coffee/rwanda-drying-beds.jpg",
+                "journey-step-roasting": "/images/coffee/coffee-roasting.jpg",
+                "journey-step-packaging": "/images/coffee/ikamba-coffee-packaging.jpg",
+              }[step.slug] ??
+              "/images/coffee/coffee-cherries-hands.jpg";
             return (
-              <article key={step.id}>
+              <article key={step.id} style={{ animationDelay: `${index * 110}ms` }}>
+                <figure className="journey-step-image">
+                  <img
+                    src={stepImage}
+                    alt={getRecordText(
+                      step,
+                      "imageAlt",
+                      `${getRecordText(step, "title", "Coffee")} at origin`,
+                    )}
+                    loading="lazy"
+                  />
+                </figure>
                 <div className="timeline-marker">
                   <span>{getRecordText(step, "number", "")}</span>
                   <Icon size={22} />
@@ -104,6 +126,27 @@ function JourneyPage() {
         </section>
       )}
       <PageContentSections sections={cms.sections} pageSlug="/journey" />
+      {commitments.length > 0 && (
+        <section className="journey-community-section" aria-labelledby="journey-community-title">
+          <div className="journey-community-heading">
+            <p className="section-kicker">Commitment to farmers & communities</p>
+            <h2 id="journey-community-title">Value should travel back to origin.</h2>
+            <p>
+              Ikamba works with coffee farmers and cooperatives in Western Province, connecting
+              coffee production with market opportunities.
+            </p>
+          </div>
+          <div className="journey-community-grid">
+            {commitments.map((item) => (
+              <article key={item.id}>
+                <span>{getRecordText(item, "number", "")}</span>
+                <h3>{getRecordText(item, "title", "")}</h3>
+                <p>{getRecordText(item, "body", "")}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
       {next && (
         <section className="next-page-band journey-next-page-band">
           <div className="next-page-band-content">

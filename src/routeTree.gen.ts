@@ -14,10 +14,13 @@ import { Route as SplatRouteImport } from './routes/$'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CoffeeRouteImport } from './routes/coffee'
+import { Route as CompanyProfileRouteImport } from './routes/company-profile'
 import { Route as JourneyRouteImport } from './routes/journey'
+import { Route as MediaRouteImport } from './routes/media'
 import { Route as OriginRouteImport } from './routes/origin'
 import { Route as PartnerWithUsRouteImport } from './routes/partner-with-us'
 import { Route as PartnershipsRouteImport } from './routes/partnerships'
+import { Route as ServicesRouteImport } from './routes/services'
 import { Route as ApiMediaRouteImport } from './routes/api/media'
 
 const IndexRoute = IndexRouteImport.update({
@@ -45,9 +48,19 @@ const CoffeeRoute = CoffeeRouteImport.update({
   path: '/coffee',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CompanyProfileRoute = CompanyProfileRouteImport.update({
+  id: '/company-profile',
+  path: '/company-profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JourneyRoute = JourneyRouteImport.update({
   id: '/journey',
   path: '/journey',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MediaRoute = MediaRouteImport.update({
+  id: '/media',
+  path: '/media',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OriginRoute = OriginRouteImport.update({
@@ -65,6 +78,11 @@ const PartnershipsRoute = PartnershipsRouteImport.update({
   path: '/partnerships',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ServicesRoute = ServicesRouteImport.update({
+  id: '/services',
+  path: '/services',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMediaRoute = ApiMediaRouteImport.update({
   id: '/api/media',
   path: '/api/media',
@@ -77,10 +95,13 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
   '/coffee': typeof CoffeeRoute
+  '/company-profile': typeof CompanyProfileRoute
   '/journey': typeof JourneyRoute
+  '/media': typeof MediaRoute
   '/origin': typeof OriginRoute
   '/partner-with-us': typeof PartnerWithUsRoute
   '/partnerships': typeof PartnershipsRoute
+  '/services': typeof ServicesRoute
   '/api/media': typeof ApiMediaRoute
 }
 export interface FileRoutesByTo {
@@ -89,10 +110,13 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
   '/coffee': typeof CoffeeRoute
+  '/company-profile': typeof CompanyProfileRoute
   '/journey': typeof JourneyRoute
+  '/media': typeof MediaRoute
   '/origin': typeof OriginRoute
   '/partner-with-us': typeof PartnerWithUsRoute
   '/partnerships': typeof PartnershipsRoute
+  '/services': typeof ServicesRoute
   '/api/media': typeof ApiMediaRoute
 }
 export interface FileRoutesById {
@@ -102,10 +126,13 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
   '/coffee': typeof CoffeeRoute
+  '/company-profile': typeof CompanyProfileRoute
   '/journey': typeof JourneyRoute
+  '/media': typeof MediaRoute
   '/origin': typeof OriginRoute
   '/partner-with-us': typeof PartnerWithUsRoute
   '/partnerships': typeof PartnershipsRoute
+  '/services': typeof ServicesRoute
   '/api/media': typeof ApiMediaRoute
 }
 export interface FileRouteTypes {
@@ -116,10 +143,13 @@ export interface FileRouteTypes {
     | '/about'
     | '/admin'
     | '/coffee'
+    | '/company-profile'
     | '/journey'
+    | '/media'
     | '/origin'
     | '/partner-with-us'
     | '/partnerships'
+    | '/services'
     | '/api/media'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -128,10 +158,13 @@ export interface FileRouteTypes {
     | '/about'
     | '/admin'
     | '/coffee'
+    | '/company-profile'
     | '/journey'
+    | '/media'
     | '/origin'
     | '/partner-with-us'
     | '/partnerships'
+    | '/services'
     | '/api/media'
   id:
     | '__root__'
@@ -140,10 +173,13 @@ export interface FileRouteTypes {
     | '/about'
     | '/admin'
     | '/coffee'
+    | '/company-profile'
     | '/journey'
+    | '/media'
     | '/origin'
     | '/partner-with-us'
     | '/partnerships'
+    | '/services'
     | '/api/media'
   fileRoutesById: FileRoutesById
 }
@@ -153,10 +189,13 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AdminRoute: typeof AdminRoute
   CoffeeRoute: typeof CoffeeRoute
+  CompanyProfileRoute: typeof CompanyProfileRoute
   JourneyRoute: typeof JourneyRoute
+  MediaRoute: typeof MediaRoute
   OriginRoute: typeof OriginRoute
   PartnerWithUsRoute: typeof PartnerWithUsRoute
   PartnershipsRoute: typeof PartnershipsRoute
+  ServicesRoute: typeof ServicesRoute
   ApiMediaRoute: typeof ApiMediaRoute
 }
 
@@ -197,11 +236,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CoffeeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/company-profile': {
+      id: '/company-profile'
+      path: '/company-profile'
+      fullPath: '/company-profile'
+      preLoaderRoute: typeof CompanyProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/journey': {
       id: '/journey'
       path: '/journey'
       fullPath: '/journey'
       preLoaderRoute: typeof JourneyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/media': {
+      id: '/media'
+      path: '/media'
+      fullPath: '/media'
+      preLoaderRoute: typeof MediaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/origin': {
@@ -225,6 +278,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PartnershipsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/services': {
+      id: '/services'
+      path: '/services'
+      fullPath: '/services'
+      preLoaderRoute: typeof ServicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/media': {
       id: '/api/media'
       path: '/api/media'
@@ -241,10 +301,13 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AdminRoute: AdminRoute,
   CoffeeRoute: CoffeeRoute,
+  CompanyProfileRoute: CompanyProfileRoute,
   JourneyRoute: JourneyRoute,
+  MediaRoute: MediaRoute,
   OriginRoute: OriginRoute,
   PartnerWithUsRoute: PartnerWithUsRoute,
   PartnershipsRoute: PartnershipsRoute,
+  ServicesRoute: ServicesRoute,
   ApiMediaRoute: ApiMediaRoute,
 }
 export const routeTree = rootRouteImport

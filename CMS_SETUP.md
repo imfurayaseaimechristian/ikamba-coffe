@@ -22,7 +22,9 @@ npx wrangler d1 migrations apply <YOUR_D1_DATABASE_NAME> --remote --directory mi
 ```
 
 The first request seeds the existing Ikamba public-page and product content into
-an empty `cms_records` table. Do not delete the migration after applying it.
+an empty `cms_records` table. Existing stores add the Services and Media pages
+and their navigation links without replacing saved content. Do not delete the
+migration after applying it.
 Run the same migrations command after adding a migration. `0002_analytics.sql`
 creates the daily page-view table, `0003_inquiries.sql` creates the partnership
 inquiry inbox, and `0004_device_analytics.sql` adds the aggregated device
@@ -40,6 +42,24 @@ the `IKAMBA_MEDIA` R2 binding. Image slides use the existing 4 MB image limit.
 The About page is available from the main navigation and can be edited in
 **Pages** and **Sections**. Existing local and D1 content stores add the About
 page and its navigation link without replacing other saved page content.
+The page includes the profile-based story, core values, a founder overview and
+a click-through company-profile summary. The original profile PDF is linked
+from the About hero. Add team portraits and biographies only when verified.
+
+The Services page describes the sourcing, roasting, packaging, marketing,
+wholesale and export services listed in the company profile. The Media page
+has a Blog view driven by published Articles and a Gallery view of coffee
+photography. Sample profiles on the Partnerships page are explicitly marked
+illustrative; replace them with confirmed partner records before presenting
+real partners.
+
+Article and standard page-section body fields use a block editor for paragraphs,
+subheadings, pull quotes and inline images. Images can be selected from the
+website/media library or uploaded, with alt text and optional captions. Sections
+can be filtered by page and edited for page placement, display order, layout,
+publication status and images. Existing plain-text bodies remain supported and
+are converted to paragraph blocks when edited; body content is rendered as text
+and images rather than executable HTML.
 
 ## Secure the CMS
 
@@ -97,10 +117,10 @@ npx wrangler secret put GEMINI_API_KEY
 
 Never put this key in browser code, `.env` files committed to source control, or
 chat messages. The admin writing assistant and public Ikamba assistant call
-Gemini only from the server. The public assistant is grounded in published site
-content, declines unrelated questions, and limits repeated requests. Until this
-secret is configured, the public assistant reports that it is unavailable rather
-than returning placeholder content.
+Gemini only from the server. The public assistant is grounded in published site content, declines unrelated
+questions, and limits repeated requests. Without this secret, it searches
+published content for relevant passages and provides contact details when it
+cannot find an answer; it does not generate freeform responses.
 
 Optionally set `GEMINI_MODEL` as a Worker variable to override the default
 `gemini-2.5-flash` model.
@@ -122,17 +142,18 @@ to Cloudflare or sync with the production website.
 
 Local image and homepage-video uploads are saved under `.local-cms/media` and
 are available only in the local preview. In production, uploads require the
-Cloudflare D1 and R2 bindings. AI assistants require the server-side
-`GEMINI_API_KEY`; without it,
-they report an explicit unavailable state rather than simulating generated
-content. In production, configure D1/R2 and secure `/admin` with app credentials
-or Cloudflare Access as described above.
+Cloudflare D1 and R2 bindings. The admin writing assistant requires the
+server-side `GEMINI_API_KEY`. Without it, admin generation is unavailable and
+the public assistant searches published content instead of generating
+freeform responses. In production, configure D1/R2 and secure `/admin` with app
+credentials or Cloudflare Access as described above.
 
 ## Visit analytics
 
 The public site records one aggregated page-view increment per page navigation.
 The admin reports page views by day, top pages, and phone/tablet/desktop
-breakdowns for the latest 30 days. Device category is estimated from the
+breakdowns for the latest 30 days, and can filter to a selected calendar date.
+Device category is estimated from the
 viewport width at the time of the page view; the raw width, user agent, IP
 address, cookies and visitor profiles are not stored. These are page views, not
 deduplicated unique people. Older page views cannot be assigned a device.

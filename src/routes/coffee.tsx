@@ -7,6 +7,7 @@ import {
   SiteFooter,
 } from "@/components/SiteChrome";
 import { getCmsImageUrl } from "@/lib/cms-media";
+import { coffeeCategories } from "@/lib/coffee-catalog";
 import farmImage from "@/assets/ikamba-farm.jpg";
 import heroImage from "@/assets/ikamba-hero.jpg";
 import packageImage from "@/assets/ikamba-package.jpg";
@@ -80,12 +81,20 @@ function CoffeePage() {
         : /ground/i.test(category)
           ? "center 68%"
           : "center";
+    const typeCategory = /green|origin/i.test(category)
+      ? coffeeCategories.find((item) => item.slug === "green-coffee-beans")
+      : /ground/i.test(category)
+        ? coffeeCategories.find((item) => item.slug === "ground-coffee")
+        : /roast|bean/i.test(category)
+          ? coffeeCategories.find((item) => item.slug === "roasted-coffee-beans")
+          : undefined;
     return {
       number: String(index + 1).padStart(2, "0"),
       slug: product.slug,
       title: getRecordText(product, "name", product.slug),
       description: getRecordText(product, "description", ""),
       detail: getRecordText(product, "format", ""),
+      typeCategory,
       image: getCmsImageUrl(product.data["imageUrl"]) ?? fallbackImage,
       imagePosition,
       id: product.id,
@@ -115,46 +124,75 @@ function CoffeePage() {
           </span>
         </div>
       </section>
-      <section className="coffee-grid">
-        {formats.length ? (
-          formats.map((format) => (
-            <Link
-              to="/$"
-              params={{ _splat: `coffee/${format.slug}` }}
-              key={format.id}
-              className="coffee-product-link"
-              aria-label={`Explore ${format.title}`}
-            >
-              <article className="coffee-product-card">
-                <div className="coffee-product-image">
-                  <img
-                    src={format.image}
-                    alt={format.title}
-                    loading="lazy"
-                    style={{ objectPosition: format.imagePosition }}
-                  />
-                  <span>{format.number}</span>
-                </div>
-                <div className="coffee-product-copy">
-                  <h2>{format.title}</h2>
-                  {format.description && <p>{format.description}</p>}
-                  {format.detail && <small>{format.detail}</small>}
-                </div>
-                <span className="coffee-product-action">
-                  Explore format <ArrowRight size={16} />
-                </span>
+      <section className="coffee-collection" aria-labelledby="coffee-collection-title">
+        <div className="coffee-collection-heading">
+          <p className="section-kicker">THE IKAMBA COFFEE COLLECTION</p>
+          <h2 id="coffee-collection-title">Find the format that fits your needs.</h2>
+          <p>
+            From green beans for roasting partners to ground coffee and retail-ready packs, compare
+            the formats, coffee styles and product details.
+          </p>
+        </div>
+        <div className="coffee-collection-grid">
+          {formats.length ? (
+            formats.map((format) => (
+              <article className="coffee-collection-card" key={format.id}>
+                <Link
+                  to="/$"
+                  params={{ _splat: `coffee/${format.slug}` }}
+                  className="coffee-collection-product"
+                  aria-label={`View ${format.title} product details`}
+                >
+                  <div className="coffee-collection-image">
+                    <img
+                      src={format.image}
+                      alt={format.title}
+                      loading="lazy"
+                      style={{ objectPosition: format.imagePosition }}
+                    />
+                    <span>{format.number}</span>
+                  </div>
+                  <div className="coffee-collection-copy">
+                    <p className="coffee-collection-label">
+                      {format.typeCategory?.title ?? "Retail-Ready Coffee"}
+                    </p>
+                    <h3>{format.title}</h3>
+                    {format.description && <p>{format.description}</p>}
+                    {format.detail && <small>{format.detail}</small>}
+                    <span className="coffee-collection-product-action">
+                      View product details <ArrowRight size={15} />
+                    </span>
+                  </div>
+                </Link>
+                {format.typeCategory && (
+                  <div className="coffee-collection-types">
+                    <p>Styles in this collection</p>
+                    <ul>
+                      {format.typeCategory.types.map((type) => (
+                        <li key={type.name}>{type.name}</li>
+                      ))}
+                    </ul>
+                    <Link
+                      to="/$"
+                      params={{ _splat: `coffee/types/${format.typeCategory.slug}` }}
+                      className="coffee-collection-types-link"
+                    >
+                      Explore these coffee types <ArrowRight size={15} />
+                    </Link>
+                  </div>
+                )}
               </article>
-            </Link>
-          ))
-        ) : (
-          <div className="coffee-empty-state">
-            <h2>Product information is being updated.</h2>
-            <p>Contact the Ikamba team for current availability and specifications.</p>
-            <Link to="/partner-with-us" className="button-primary-new">
-              Talk to Ikamba <ArrowRight size={18} />
-            </Link>
-          </div>
-        )}
+            ))
+          ) : (
+            <div className="coffee-empty-state">
+              <h2>Product information is being updated.</h2>
+              <p>Contact the Ikamba team for current availability and specifications.</p>
+              <Link to="/partner-with-us" className="button-primary-new">
+                Talk to Ikamba <ArrowRight size={18} />
+              </Link>
+            </div>
+          )}
+        </div>
       </section>
       <PageContentSections sections={cms.sections} pageSlug="/coffee" />
       {cta && (

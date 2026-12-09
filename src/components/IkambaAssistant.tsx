@@ -253,6 +253,7 @@ export function IkambaAssistant() {
       <button
         type="button"
         className="ikamba-assistant-launcher"
+        aria-label={open ? "Close Ikamba assistant" : "Ask Ikamba"}
         aria-expanded={open}
         aria-controls="ikamba-assistant-panel"
         onClick={() => setOpen((value) => !value)}

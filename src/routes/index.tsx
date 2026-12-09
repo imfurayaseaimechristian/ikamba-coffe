@@ -10,7 +10,7 @@ import {
   Sprout,
   UsersRound,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   PageContentSections,
@@ -115,6 +115,12 @@ function HomePage() {
   const testimonials = getManagedSection(cms.sections, "home-testimonials");
   const partnership = getManagedSection(cms.sections, "home-partnership");
   const titleLines = currentSlide.title.split(/\n|\r?\n/);
+  const homeCoffeeProducts = cms.products.filter(
+    (product) =>
+      !/retail|packaging/i.test(
+        `${getRecordText(product, "name", "")} ${getRecordText(product, "category", "")}`,
+      ),
+  );
   return (
     <main className="site-page home-page">
       <SiteHeader navigation={cms.navigation} />
@@ -357,17 +363,25 @@ function HomePage() {
             <dl className="impact-grid">
               <div className="impact-card">
                 <UsersRound aria-hidden="true" />
-                <dt>{getRecordText(impact, "impactFarmers", "")}</dt>
+                <dt>
+                  <AnimatedImpactValue value={getRecordText(impact, "impactFarmers", "")} />
+                </dt>
                 <dd>{getRecordText(impact, "impactFarmersLabel", "Farmers Supported")}</dd>
               </div>
               <div className="impact-card">
                 <Bean aria-hidden="true" />
-                <dt>{getRecordText(impact, "impactCoffeeProduced", "")}</dt>
+                <dt>
+                  <AnimatedImpactValue value={getRecordText(impact, "impactCoffeeProduced", "")} />
+                </dt>
                 <dd>{getRecordText(impact, "impactCoffeeProducedLabel", "Coffee Produced")}</dd>
               </div>
               <div className="impact-card">
                 <Globe aria-hidden="true" />
-                <dt>{getRecordText(impact, "impactCountriesReached", "")}</dt>
+                <dt>
+                  <AnimatedImpactValue
+                    value={getRecordText(impact, "impactCountriesReached", "")}
+                  />
+                </dt>
                 <dd>{getRecordText(impact, "impactCountriesReachedLabel", "Countries Reached")}</dd>
               </div>
             </dl>
@@ -423,8 +437,8 @@ function HomePage() {
             </h2>
           </div>
           <div className="market-products">
-            {cms.products.length ? (
-              cms.products.map((product, index) => (
+            {homeCoffeeProducts.length ? (
+              homeCoffeeProducts.map((product, index) => (
                 <Link to="/coffee" className="market-product" key={product.id}>
                   <span>{String(index + 1).padStart(2, "0")}</span>
                   <div>
@@ -517,5 +531,64 @@ function HomePage() {
       )}
       <SiteFooter navigation={cms.navigation} settingsRecord={cms.settings} />
     </main>
+  );
+}
+
+function AnimatedImpactValue({ value }: { value: string }) {
+  const [displayValue, setDisplayValue] = useState(value);
+  const valueRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const match = value.match(/^([^0-9]*)([\d,]+)(.*)$/);
+    const element = valueRef.current;
+    if (!match || !element) return;
+    const prefix = match[1] ?? "";
+    const target = Number((match[2] ?? "").replaceAll(",", ""));
+    const suffix = match[3] ?? "";
+    if (!Number.isFinite(target)) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setDisplayValue(value);
+      return;
+    }
+
+    let frame = 0;
+    let observer: IntersectionObserver | undefined;
+    const startAnimation = () => {
+      const startedAt = performance.now();
+      const tick = (now: number) => {
+        const progress = Math.min(1, (now - startedAt) / 1100);
+        const eased = 1 - (1 - progress) ** 3;
+        const current = Math.round(target * eased);
+        setDisplayValue(
+          progress >= 1 ? value : `${prefix}${current.toLocaleString("en-US")}${suffix}`,
+        );
+        if (progress < 1) frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    };
+
+    if ("IntersectionObserver" in window) {
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry?.isIntersecting) return;
+          observer?.disconnect();
+          startAnimation();
+        },
+        { threshold: 0.35 },
+      );
+      observer.observe(element);
+    } else {
+      startAnimation();
+    }
+    return () => {
+      observer?.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [value]);
+
+  return (
+    <span ref={valueRef} aria-label={value}>
+      {displayValue}
+    </span>
   );
 }
