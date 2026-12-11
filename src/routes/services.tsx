@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Bean, Coffee, PackageCheck, Sprout } from "lucide-react";
+import { ArrowRight, Flame, Globe, Megaphone, PackageCheck, Sprout, Truck } from "lucide-react";
 import {
   PageContentSections,
   RouteUnavailable,
@@ -11,9 +11,10 @@ import { CoffeeTypes } from "@/components/CoffeeTypes";
 import { serviceLinks } from "@/lib/coffee-catalog";
 import { getRecordLines, getRecordText } from "@/lib/cms-types";
 import { getPublicCmsData } from "@/lib/cms-server";
-import packageImage from "@/assets/ikamba-package.jpg";
+import { applySiteText, tx } from "@/lib/site-text";
+import { SiteClosing } from "@/components/SiteClosing";
 
-const serviceIcons = [Sprout, Coffee, Bean, PackageCheck, Coffee, ArrowRight] as const;
+const serviceIcons = [Sprout, Flame, PackageCheck, Megaphone, Truck, Globe] as const;
 
 export const Route = createFileRoute("/services")({
   loader: () => getPublicCmsData(),
@@ -38,6 +39,7 @@ export const Route = createFileRoute("/services")({
 
 function ServicesPage() {
   const cms = Route.useLoaderData();
+  applySiteText(cms.settings);
   const page = cms.pages.find((item) => item.slug === "/services");
   if (!page) return <RouteUnavailable navigation={cms.navigation} settingsRecord={cms.settings} />;
   const titleLines = getRecordLines(
@@ -46,16 +48,16 @@ function ServicesPage() {
     "Coffee services,\nshaped around your market.",
   );
   const heroImage =
-    getCmsImageUrl(page.data["heroImage"]) ?? "/images/coffee/coffee-cherry-sorting.jpg";
+    getCmsImageUrl(page.data["heroImage"]) ?? "/images/photos/roaster-drum.jpg";
   const markets = [
-    "Hotels & restaurants",
-    "Corporate offices",
-    "Retail & supermarkets",
-    "Embassies & institutions",
-    "Coffee traders & roasters",
-    "International distributors",
-    "Individual consumers",
-    "Online channels",
+    tx("services.e15b93", "Hotels & restaurants"),
+    tx("services.bb4c6a", "Corporate offices"),
+    tx("services.db008d", "Retail & supermarkets"),
+    tx("services.63445d", "Embassies & institutions"),
+    tx("services.424752", "Coffee traders & roasters"),
+    tx("services.c96b51", "International distributors"),
+    tx("services.985347", "Individual consumers"),
+    tx("services.734b25", "Online channels"),
   ];
 
   return (
@@ -81,19 +83,16 @@ function ServicesPage() {
 
       <section className="services-intro">
         <div>
-          <p className="section-kicker">OUR SERVICES & MARKET FOCUS</p>
-          <h2>One origin. Different ways to bring it to market.</h2>
+          <p className="section-kicker">{tx("services.f1e69e", "OUR SERVICES & MARKET FOCUS")}</p>
+          <h2>{tx("services.6c5c66", "One origin, different ways to bring it to market")}</h2>
         </div>
         <p>
-          Ikamba works with roasters, wholesale buyers, distributors, retail and hospitality
-          partners. Product specifications and availability are confirmed directly for each
-          conversation.
-        </p>
+          {tx("services.16093d", "Ikamba works with roasters, wholesale buyers, distributors, retail and hospitality partners. Product specifications and availability are confirmed directly for each conversation.")}</p>
       </section>
 
       <details className="services-dropdown">
         <summary>
-          Explore our services <ArrowRight size={16} aria-hidden="true" />
+          {tx("services.06d7a4", "Explore our services ")}<ArrowRight size={16} aria-hidden="true" />
         </summary>
         <nav aria-label="Jump to a service">
           {serviceLinks.map((service) => (
@@ -120,7 +119,7 @@ function ServicesPage() {
               <h2>{service.title}</h2>
               <p>{service.description}</p>
               <span className="services-card-action">
-                Explore service <ArrowRight size={16} aria-hidden="true" />
+                {tx("services.96ac3d", "Explore service ")}<ArrowRight size={16} aria-hidden="true" />
               </span>
             </Link>
           );
@@ -131,8 +130,8 @@ function ServicesPage() {
 
       <section className="services-markets" aria-labelledby="services-markets-title">
         <div>
-          <p className="section-kicker">TARGET MARKETS</p>
-          <h2 id="services-markets-title">Coffee for many kinds of partners.</h2>
+          <p className="section-kicker">{tx("services.318c47", "TARGET MARKETS")}</p>
+          <h2 id="services-markets-title">{tx("services.75de30", "Coffee for many kinds of partners")}</h2>
         </div>
         <ul>
           {markets.map((market) => (
@@ -141,21 +140,8 @@ function ServicesPage() {
         </ul>
       </section>
 
-      <section className="services-market">
-        <img src={packageImage} alt="Ikamba coffee packaging prepared for market" loading="lazy" />
-        <div>
-          <p className="section-kicker">A PARTNERSHIP THAT STARTS WITH LISTENING</p>
-          <h2>Let’s find the right format for your next step.</h2>
-          <p>
-            Tell us about your market, the coffee format you are considering and the details you
-            would like to confirm. The team can help you explore a practical way forward.
-          </p>
-          <Link to="/partner-with-us" className="button-primary-new">
-            Start a conversation <ArrowRight size={17} />
-          </Link>
-        </div>
-      </section>
       <PageContentSections sections={cms.sections} pageSlug="/services" />
+      <SiteClosing page="services" settings={cms.settings} />
       <SiteFooter navigation={cms.navigation} settingsRecord={cms.settings} />
     </main>
   );

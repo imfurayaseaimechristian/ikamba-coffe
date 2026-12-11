@@ -13,6 +13,7 @@ import {
   FileText,
   Globe,
   ImagePlus,
+  Images,
   Inbox,
   LayoutDashboard,
   LoaderCircle,
@@ -26,6 +27,7 @@ import {
   Plus,
   RefreshCw,
   Save,
+  Search,
   Settings2,
   ShieldCheck,
   Smartphone,
@@ -35,17 +37,22 @@ import {
   Tablet,
   Trash2,
   TrendingUp,
+  Type,
   Users,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import "@/cms.css";
+import {
+  ImageFieldControl,
+  SiteImagesManager,
+  type PickerImage,
+} from "@/components/admin/ImageTools";
+import { SiteTextManager } from "@/components/admin/TextTools";
 import { getCmsImageUrl, getCmsVideoUrl } from "@/lib/cms-media";
 import { getCmsBodyBlocks, type CmsBodyBlock } from "@/lib/cms-body";
 import { defaultHomeHeroSlides, getHomeHeroSlides, type HomeHeroSlide } from "@/lib/cms-home-hero";
 import heroImage from "@/assets/ikamba-hero.jpg";
-import farmImage from "@/assets/ikamba-farm.jpg";
 import roastImage from "@/assets/ikamba-roast.jpg";
-import packageImage from "@/assets/ikamba-package.jpg";
 import goldenOliveVine from "@/assets/golden-olive-vine.webp";
 import officialDarkLogo from "@/assets/official-logo-dark.png";
 import officialLightLogo from "@/assets/official-logo-light.png";
@@ -78,30 +85,87 @@ export const Route = createFileRoute("/admin")({
   component: AdminPage,
 });
 
-type Section = "overview" | "analytics" | "inquiries" | CmsCollection | "partners" | "ai";
+type Section =
+  | "overview"
+  | "analytics"
+  | "inquiries"
+  | "images"
+  | "text"
+  | CmsCollection
+  | "partners"
+  | "ai";
 type EditableCmsRecord = Omit<CmsRecord, "collection"> & {
   collection: Exclude<CmsCollection, "media">;
 };
 type BuiltInImage = { name: string; url: string };
 
 const builtInImages: BuiltInImage[] = [
-  { name: "Coffee cherries at harvest", url: "/images/coffee/coffee-cherries-hands.jpg" },
   { name: "Rwanda coffee hills", url: "/images/coffee/rwanda-coffee-hills.jpg" },
   { name: "Rwandan drying beds", url: "/images/coffee/rwanda-drying-beds.jpg" },
-  { name: "Coffee cherry sorting", url: "/images/coffee/coffee-cherry-sorting.jpg" },
-  { name: "Rwanda coffee harvest", url: "/images/coffee/rwanda-coffee-harvest.jpg" },
   { name: "Coffee roasting", url: "/images/coffee/coffee-roasting.jpg" },
-  { name: "Ikamba coffee packaging", url: "/images/coffee/ikamba-coffee-packaging.jpg" },
+  { name: "Ikamba retail pack on gold", url: "/images/ikamba/packaging-pack-gold.jpg" },
+  { name: "Ikamba retail pack on forest green", url: "/images/ikamba/packaging-pack-forest.jpg" },
   { name: "Rwanda coffee hero", url: heroImage },
-  { name: "Coffee farm", url: farmImage },
   { name: "Coffee roasting", url: roastImage },
-  { name: "Ikamba coffee package", url: packageImage },
   { name: "Golden olive botanical pattern", url: goldenOliveVine },
   { name: "Ikamba leaf artwork", url: "/images/about/ikamba-leaf-pattern.png" },
-  { name: "Coffee workers at harvest", url: "/images/about/coffee-sorting-team.jpg" },
+  { name: "Ikamba team at the expo stand", url: "/images/ikamba/team-expo-booth.jpg" },
+  { name: "Ikamba team at the expo stand (2)", url: "/images/ikamba/team-expo-booth-2.jpg" },
+  { name: "Ikamba roaster at work", url: "/images/ikamba/roaster-at-work.jpg" },
+  { name: "Ikamba roast level jars", url: "/images/ikamba/roast-levels-jars.jpg" },
+  { name: "Ikamba roast lineup", url: "/images/ikamba/roast-levels-lineup.jpg" },
+  { name: "Green beans and roast jars", url: "/images/ikamba/roast-levels-green-beans.jpg" },
+  { name: "Partnership handshake", url: "/images/ikamba/partnership-handshake.jpg" },
+  { name: "Partnership handshake (2)", url: "/images/ikamba/partnership-handshake-2.jpg" },
+  { name: "Ikamba team meeting", url: "/images/ikamba/team-meeting.jpg" },
+  { name: "Ikamba team meeting (2)", url: "/images/ikamba/team-meeting-2.jpg" },
+  { name: "Hand picking coffee cherries", url: "/images/about/coffee-sorting-team.jpg" },
+  { name: "Coffee blossom on the hillside", url: "/images/photos/blossom-hillside.jpg" },
+  { name: "Coffee cherries on the branch", url: "/images/photos/cherries-branch.jpg" },
+  { name: "Hand picking ripe cherries", url: "/images/photos/hand-picking.jpg" },
+  { name: "Hands harvesting cherries", url: "/images/photos/hands-harvesting.jpg" },
+  { name: "Cherries in the washing channel", url: "/images/photos/cherries-soaking.jpg" },
+  { name: "Raking coffee to dry", url: "/images/photos/raking-drying.jpg" },
+  { name: "Green coffee in a basket", url: "/images/photos/green-beans-basket.jpg" },
+  { name: "Roaster drum", url: "/images/photos/roaster-drum.jpg" },
+  { name: "Roasted beans in a sack", url: "/images/photos/beans-in-sack.jpg" },
+  { name: "Beans, grounds and a cup", url: "/images/photos/beans-and-grounds.jpg" },
+  { name: "Espresso pour", url: "/images/photos/espresso-pour.jpg" },
+  { name: "Coffee rows on the hillside", url: "/images/photos/hillside-rows.jpg" },
+  { name: "Roasted beans with scoops", url: "/images/photos/roasted-scoops.jpg" },
+  { name: "Green to roasted, hand to hand", url: "/images/photos/green-to-roasted-hands.jpg" },
+  { name: "Mountain coffee farm", url: "/images/photos/mountain-coffee-farm.jpg" },
+  { name: "From flower to cup", url: "/images/photos/flower-to-cup.jpg" },
+  { name: "Hero · Cherries and mountains (HD)", url: "/images/hero/cherries-mountains.jpg" },
+  { name: "Hero · Coffee farm on the hills (HD)", url: "/images/hero/coffee-farm-hills.jpg" },
+  { name: "Hero · Beans pouring into the roaster (HD)", url: "/images/hero/roaster-pour.jpg" },
+  { name: "Our team (group photo)", url: "/images/about/our-team.jpg" },
+  { name: "Team · Operations Manager", url: "/images/team/operations-lead.jpg" },
+  { name: "Team · Finance & Administration Manager", url: "/images/team/finance-lead.jpg" },
+  { name: "Team · Sales & Marketing Manager", url: "/images/team/sales-lead.jpg" },
+  { name: "Team · Quality Control Officer", url: "/images/team/quality-control.jpg" },
+  { name: "Team · Roasting & Production Officer", url: "/images/team/roasting-production.jpg" },
+  { name: "Team · Packaging & Branding Officer", url: "/images/team/packaging-branding.jpg" },
+  { name: "Team · Farmer Relations Officer", url: "/images/team/farmer-relations.jpg" },
+  { name: "Team · Accountant", url: "/images/team/accountant.jpg" },
   { name: "Ikamba dark logo", url: officialDarkLogo },
   { name: "Ikamba light logo", url: officialLightLogo },
 ];
+
+/** Website photos for the visual picker, sorted into easy-to-scan groups. */
+const pickerImages: PickerImage[] = builtInImages
+  // Only files in public/images have a stable address on the live site.
+  .filter((image) => image.url.startsWith("/images/"))
+  .map((image) => ({
+  ...image,
+  group: image.url.includes("/hero/")
+    ? "Slider photos (HD)"
+    : image.url.includes("/team/") || image.url.includes("our-team")
+      ? "Team"
+      : /logo|leaf|botanical|vine/i.test(image.name)
+        ? "Brand & artwork"
+        : "Website photos",
+}));
 
 const cmsPageOptions = [
   { slug: "/", label: "Home" },
@@ -150,58 +214,62 @@ function readFileAsBase64(file: File) {
 function getDefaultRecordImage(record: CmsRecord, field: string): string | undefined {
   if (record.collection === "sections" && field === "imageUrl") {
     const sectionImages: Record<string, string> = {
-      "home-overview-origin": farmImage,
+      "home-overview-origin": "/images/coffee/rwanda-coffee-hills.jpg",
+      "home-overview-journey": "/images/photos/green-to-roasted-hands.jpg",
+      "home-overview-coffee": "/images/photos/beans-in-sack.jpg",
       "home-about": "/images/coffee/rwanda-coffee-hills.jpg",
-      "home-process": roastImage,
-      "home-market": packageImage,
-      "journey-precision": roastImage,
-      "coffee-cta": packageImage,
-      "home-origin-story": "/images/coffee/rwanda-coffee-hills.jpg",
-      "home-coffee-formats": "/images/coffee/coffee-cherry-sorting.jpg",
-      "origin-growing-conditions": "/images/coffee/rwanda-coffee-hills.jpg",
-      "origin-people-and-harvest": "/images/coffee/rwanda-coffee-harvest.jpg",
-      "origin-careful-selection": "/images/coffee/coffee-cherry-sorting.jpg",
-      "journey-connected-craft": "/images/coffee/coffee-cherry-sorting.jpg",
-      "journey-ready-for-market": "/images/coffee/rwanda-drying-beds.jpg",
-      "journey-cherry-to-bean": "/images/coffee/coffee-cherries-hands.jpg",
-      "journey-step-harvesting": "/images/coffee/rwanda-coffee-harvest.jpg",
-      "journey-step-processing": "/images/coffee/coffee-cherry-sorting.jpg",
+      "home-process": "/images/photos/roaster-drum.jpg",
+      "home-market": "/images/ikamba/packaging-pack-forest.jpg",
+      "journey-precision": "/images/coffee/coffee-roasting.jpg",
+      "coffee-cta": "/images/ikamba/packaging-pack-gold.jpg",
+      "home-origin-story": "/images/photos/blossom-hillside.jpg",
+      "home-coffee-formats": "/images/photos/flower-to-cup.jpg",
+      "origin-growing-conditions": "/images/photos/hillside-rows.jpg",
+      "origin-people-and-harvest": "/images/photos/hands-harvesting.jpg",
+      "origin-careful-selection": "/images/photos/hands-harvesting.jpg",
+      "journey-connected-craft": "/images/photos/green-to-roasted-hands.jpg",
+      "journey-ready-for-market": "/images/photos/beans-in-sack.jpg",
+      "journey-cherry-to-bean": "/images/photos/flower-to-cup.jpg",
+      "journey-step-harvesting": "/images/photos/hand-picking.jpg",
+      "journey-step-processing": "/images/photos/cherries-soaking.jpg",
       "journey-step-drying": "/images/coffee/rwanda-drying-beds.jpg",
       "journey-step-roasting": "/images/coffee/coffee-roasting.jpg",
-      "journey-step-packaging": "/images/coffee/ikamba-coffee-packaging.jpg",
-      "coffee-choose-a-format": "/images/coffee/rwanda-coffee-harvest.jpg",
-      "coffee-market-ready": "/images/coffee/coffee-cherry-sorting.jpg",
+      "journey-step-packaging": "/images/ikamba/packaging-pack-forest.jpg",
+      "coffee-choose-a-format": "/images/photos/roaster-drum.jpg",
+      "coffee-market-ready": "/images/photos/espresso-pour.jpg",
       "coffee-from-origin-to-format": "/images/coffee/rwanda-drying-beds.jpg",
-      "partnerships-market-fit": "/images/coffee/coffee-cherry-sorting.jpg",
-      "partnerships-origin-connection": "/images/coffee/rwanda-coffee-hills.jpg",
-      "partnerships-built-on-clarity": "/images/coffee/rwanda-drying-beds.jpg",
-      "partner-with-us-what-to-share": "/images/coffee/coffee-cherries-hands.jpg",
-      "partner-with-us-next-steps": "/images/coffee/rwanda-coffee-harvest.jpg",
-      "partner-with-us-how-we-respond": "/images/coffee/rwanda-drying-beds.jpg",
-      "about-why-origin": "/images/coffee/rwanda-coffee-hills.jpg",
-      "about-people-and-care": "/images/coffee/coffee-cherry-sorting.jpg",
-      "about-made-to-be-shared": "/images/coffee/rwanda-drying-beds.jpg",
-      "about-team": "/images/about/coffee-sorting-team.jpg",
+      "partnerships-market-fit": "/images/photos/espresso-pour.jpg",
+      "partnerships-origin-connection": "/images/photos/cherries-branch.jpg",
+      "partnerships-built-on-clarity": "/images/photos/green-to-roasted-hands.jpg",
+      "partner-with-us-what-to-share": "/images/ikamba/team-meeting-2.jpg",
+      "partner-with-us-next-steps": "/images/photos/beans-and-grounds.jpg",
+      "partner-with-us-how-we-respond": "/images/photos/green-beans-basket.jpg",
+      "about-why-origin": "/images/photos/mountain-coffee-farm.jpg",
+      "about-people-and-care": "/images/photos/hands-harvesting.jpg",
+      "about-made-to-be-shared": "/images/photos/espresso-pour.jpg",
+      "about-team": "/images/about/our-team.jpg",
     };
     return sectionImages[record.slug];
   }
   if (record.collection === "pages" && field === "heroImage") {
     const pageImages: Record<string, string> = {
       "/": heroImage,
-      "/origin": farmImage,
-      "/journey": heroImage,
-      "/coffee": roastImage,
-      "/partnerships": packageImage,
-      "/about": "/images/coffee/coffee-cherries-hands.jpg",
+      "/origin": "/images/coffee/rwanda-coffee-hills.jpg",
+      "/journey": "/images/photos/hands-harvesting.jpg",
+      "/coffee": "/images/photos/beans-in-sack.jpg",
+      "/partnerships": "/images/photos/beans-and-grounds.jpg",
+      "/services": "/images/photos/roaster-drum.jpg",
+      "/media": "/images/coffee/rwanda-coffee-hills.jpg",
+      "/about": "/images/about/coffee-sorting-team.jpg",
     };
     return pageImages[record.slug];
   }
   if (record.collection === "products" && field === "imageUrl") {
-    const category = String(record.data["category"] ?? "");
-    if (/green|origin/i.test(category)) return farmImage;
-    if (/retail|pack/i.test(category)) return packageImage;
-    if (/ground/i.test(category)) return heroImage;
-    return roastImage;
+    const category = `${String(record.data["name"] ?? "")} ${String(record.data["category"] ?? "")}`;
+    if (/green|origin/i.test(category)) return "/images/photos/green-beans-basket.jpg";
+    if (/retail|pack/i.test(category)) return "/images/ikamba/packaging-pack-gold.jpg";
+    if (/ground/i.test(category)) return "/images/photos/beans-and-grounds.jpg";
+    return "/images/photos/roaster-drum.jpg";
   }
   return undefined;
 }
@@ -224,6 +292,19 @@ const copyMediaUrl = async (
   }
 };
 
+/** A small preview image for a record in the content lists. */
+function recordThumbnail(record: CmsRecord): string | undefined {
+  if (record.collection === "pages" && record.slug === "/") {
+    return getCmsImageUrl(getHomeHeroSlides(record)[0]?.imageUrl) ?? getDefaultHeroImage(0);
+  }
+  for (const field of ["image", "imageUrl", "heroImage", "logoUrl", "thumbnail", "founderImage"]) {
+    if (!(field in record.data)) continue;
+    const url = getCmsImageUrl(record.data[field]) ?? getDefaultRecordImage(record, field);
+    if (url) return url;
+  }
+  return undefined;
+}
+
 function isEditableCmsRecord(record: CmsRecord): record is EditableCmsRecord {
   return record.collection !== "media";
 }
@@ -232,6 +313,8 @@ const navigation: { id: Section; label: string; icon: LucideIcon; group: string 
   { id: "overview", label: "Overview", icon: LayoutDashboard, group: "Workspace" },
   { id: "analytics", label: "Visit analytics", icon: TrendingUp, group: "Workspace" },
   { id: "inquiries", label: "Inquiry inbox", icon: Inbox, group: "Workspace" },
+  { id: "text", label: "Website text", icon: Type, group: "Content" },
+  { id: "images", label: "Website images", icon: Images, group: "Content" },
   { id: "pages", label: "Pages", icon: FileText, group: "Content" },
   { id: "sections", label: "Page sections", icon: PanelTop, group: "Content" },
   { id: "products", label: "Products", icon: Package, group: "Content" },
@@ -369,6 +452,7 @@ function CmsLogin({
 
   return (
     <section className="cms-login-card">
+      <img className="cms-login-logo" src={officialLightLogo} alt="Ikamba Coffee" />
       <div className="cms-login-heading">
         <span className="cms-login-icon">
           <LockKeyhole size={21} />
@@ -470,6 +554,8 @@ function AdminPage() {
       : section !== "overview" &&
           section !== "analytics" &&
           section !== "inquiries" &&
+          section !== "images" &&
+          section !== "text" &&
           section !== "ai"
         ? section
         : null;
@@ -660,7 +746,8 @@ function AdminPage() {
   };
 
   const selectedNavigation = navigation.find((item) => item.id === section);
-  const setupRequired = error.includes("not connected") || error.includes("IKAMBA_DB");
+  const setupRequired =
+    error.includes("not connected") || error.includes("DATABASE_URL") || error.includes("IKAMBA_DB");
 
   const signOut = async () => {
     setSaving(true);
@@ -683,11 +770,8 @@ function AdminPage() {
     <main className={`cms-shell ${identity ? "" : "cms-shell-auth"}`}>
       <aside className="cms-sidebar">
         <Link to="/" className="cms-brand" aria-label="Return to Ikamba Coffee website">
-          <span className="cms-brand-leaf">I</span>
-          <span>
-            <strong>IKAMBA</strong>
-            <small>CONTENT STUDIO</small>
-          </span>
+          <img className="cms-brand-logo" src={officialLightLogo} alt="Ikamba Coffee" />
+          <small className="cms-brand-label">Content studio</small>
         </Link>
         <div className="cms-nav-groups">
           {["Workspace", "Content", "Website", "Administration"].map((group) => (
@@ -728,9 +812,11 @@ function AdminPage() {
 
       <section className="cms-main">
         <header className="cms-topbar">
-          <div>
-            <span className="cms-topbar-label">IKAMBA COFFEE</span>
-            <span className="cms-breadcrumb"> / Content Studio</span>
+          <div className="cms-topbar-brand">
+            {!identity && (
+              <img className="cms-topbar-logo" src={officialLightLogo} alt="Ikamba Coffee" />
+            )}
+            <span className="cms-breadcrumb">Content studio</span>
           </div>
           <div className="cms-user-pill">
             <span className="cms-avatar">{identity?.email.slice(0, 1).toUpperCase() ?? "I"}</span>
@@ -819,16 +905,16 @@ function AdminPage() {
                   <span className="cms-eyebrow">DATABASE SETUP NEEDED</span>
                   <h2>Connect the CMS database</h2>
                   <p>
-                    The admin login is separate from the content database. Add the
-                    <code> IKAMBA_DB </code>
-                    D1 binding to this Cloudflare Worker to load and manage website content.
+                    The admin login is separate from the content database. Set
+                    <code> DATABASE_URL </code>
+                    to your PostgreSQL connection string to load and manage website content.
                   </p>
                   <a
-                    href="https://developers.cloudflare.com/d1/configuration/bindings/"
+                    href="https://www.postgresql.org/docs/current/libpq-connect.html#LIBPQ-CONNSTRING-URIS"
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Configure a D1 binding <ArrowUpRight size={15} />
+                    PostgreSQL connection strings <ArrowUpRight size={15} />
                   </a>
                 </div>
               </section>
@@ -867,6 +953,35 @@ function AdminPage() {
                 setSection(record.collection);
                 setActiveId(record.id);
                 setNotice("Draft inserted into the selected field. Review and save it to publish.");
+              }}
+            />
+          ) : section === "text" ? (
+            <SiteTextManager
+              settings={records.find(
+                (record) => record.collection === "settings" && record.slug === "global",
+              )}
+              busy={saving}
+              onSave={save}
+            />
+          ) : section === "images" ? (
+            <SiteImagesManager
+              records={records}
+              mediaRecords={mediaRecords}
+              images={pickerImages}
+              busy={saving}
+              getDefault={getDefaultRecordImage}
+              titleOf={titleOf}
+              onUpload={upload}
+              onSave={save}
+              onOpenRecord={(record) => {
+                setSection(
+                  record.collection === "testimonials" && record.data["type"] === "partner"
+                    ? "partners"
+                    : record.collection,
+                );
+                setActiveId(record.id);
+                setNotice("");
+                setError("");
               }}
             />
           ) : section === "media" ? (
@@ -916,6 +1031,9 @@ function AdminPage() {
 
 function sectionDescription(section: Section) {
   const descriptions: Partial<Record<Section, string>> = {
+    text: "Every heading, label, button and paragraph on the website. Search for the words you see, type the new wording and save.",
+    images:
+      "Every photo on the website in one place. Click a photo to replace it, upload your own, or go back to the original.",
     pages: "Edit page messaging, publication status and search metadata.",
     analytics: "Compare aggregated page views over 7, 30 or 90 days.",
     inquiries: "Review partnership messages and keep follow-up status up to date.",
@@ -1750,23 +1868,78 @@ function CollectionEditor({
   onDelete: (record: CmsRecord) => void;
 }) {
   const [pageFilter, setPageFilter] = useState("all");
+  const [query, setQuery] = useState("");
   const canCreate = collection !== "navigation" && collection !== "settings";
-  const pageSlugs =
-    collection === "sections"
-      ? [...new Set(records.map((record) => String(record.data["pageSlug"] ?? "/")))].sort()
-      : [];
-  const visibleRecords =
-    collection === "sections" && pageFilter !== "all"
-      ? records.filter((record) => String(record.data["pageSlug"] ?? "/") === pageFilter)
-      : records;
+  const pageOf = (record: CmsRecord) => String(record.data["pageSlug"] ?? "/");
   const pageLabel = (slug: string) =>
-    slug === "/"
+    cmsPageOptions.find((page) => page.slug === slug)?.label ??
+    (slug === "/"
       ? "Home"
       : slug
           .split("/")
           .filter(Boolean)
           .map((part) => part.replace(/-/g, " ").replace(/^./, (letter) => letter.toUpperCase()))
-          .join(" / ");
+          .join(" / "));
+  const pageOrder = (slug: string) => {
+    const index = cmsPageOptions.findIndex((page) => page.slug === slug);
+    return index < 0 ? 99 : index;
+  };
+  const pageSlugs =
+    collection === "sections"
+      ? [...new Set(records.map(pageOf))].sort((a, b) => pageOrder(a) - pageOrder(b))
+      : [];
+  const needle = query.trim().toLowerCase();
+  const visibleRecords = records
+    .filter((record) => collection !== "sections" || pageFilter === "all" || pageOf(record) === pageFilter)
+    .filter(
+      (record) =>
+        !needle ||
+        `${titleOf(record)} ${record.slug} ${String(record.data["title"] ?? "")} ${String(record.data["department"] ?? "")}`
+          .toLowerCase()
+          .includes(needle),
+    )
+    .sort((a, b) =>
+      collection === "sections"
+        ? pageOrder(pageOf(a)) - pageOrder(pageOf(b)) ||
+          Number(a.data["position"] ?? 0) - Number(b.data["position"] ?? 0)
+        : 0,
+    );
+  const groups =
+    collection === "sections"
+      ? pageSlugs
+          .map((slug) => ({ slug, items: visibleRecords.filter((record) => pageOf(record) === slug) }))
+          .filter((group) => group.items.length)
+      : [{ slug: "", items: visibleRecords }];
+  const renderItem = (record: CmsRecord) => {
+    const thumb = recordThumbnail(record);
+    const isTeam = record.data["groupKey"] === "about-team-members";
+    const name = String(record.data["name"] ?? "").trim();
+    return (
+      <button
+        type="button"
+        key={record.id}
+        className={`cms-record-item cms-x-item ${activeRecord?.id === record.id ? "is-active" : ""}`}
+        onClick={() => onSelect(record.id)}
+      >
+        <span className="cms-x-item-thumb" aria-hidden="true">
+          {thumb ? <img src={thumb} alt="" loading="lazy" /> : <FileText size={16} />}
+        </span>
+        <span className="cms-x-item-text">
+          <span className="cms-record-item-title">
+            {isTeam ? `${String(record.data["title"] ?? titleOf(record))}` : titleOf(record)}
+          </span>
+          <span className="cms-record-item-meta">
+            <i className={`cms-status-dot cms-status-dot-${record.status}`} />
+            {isTeam
+              ? name || "Name not added yet"
+              : collection === "sections"
+                ? `Order ${String(record.data["position"] ?? "—")} · ${record.status === "published" ? "visible" : "hidden"}`
+                : `${record.status}${record.slug ? ` · ${record.slug}` : ""}`}
+          </span>
+        </span>
+      </button>
+    );
+  };
   return (
     <div className="cms-editor-layout">
       <aside className="cms-record-list">
@@ -1777,6 +1950,7 @@ function CollectionEditor({
               : collection === "sections"
                 ? "Page sections"
                 : `${collectionLabels[collection]}s`}
+            <span className="cms-x-count">{records.length}</span>
           </strong>
           {canCreate && (
             <button
@@ -1789,61 +1963,71 @@ function CollectionEditor({
             </button>
           )}
         </div>
+        {records.length > 4 && (
+          <label className="cms-x-search cms-x-list-search">
+            <Search size={15} aria-hidden="true" />
+            <input
+              placeholder={collection === "sections" ? "Search sections…" : "Search…"}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+        )}
         {collection === "sections" && (
-          <>
-            <label className="cms-field cms-page-section-filter">
-              <span>Filter by page</span>
-              <select
-                value={pageFilter}
-                onChange={(event) => {
-                  setPageFilter(event.target.value);
+          <div className="cms-x-chips cms-x-list-chips" role="tablist" aria-label="Filter by page">
+            <button
+              type="button"
+              className={pageFilter === "all" ? "is-active" : ""}
+              onClick={() => setPageFilter("all")}
+            >
+              All
+            </button>
+            {pageSlugs.map((slug) => (
+              <button
+                type="button"
+                key={slug}
+                className={pageFilter === slug ? "is-active" : ""}
+                onClick={() => {
+                  setPageFilter(slug);
                   onSelect("");
                 }}
               >
-                <option value="all">All pages</option>
-                {pageSlugs.map((slug) => (
-                  <option key={slug} value={slug}>
-                    {pageLabel(slug)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p className="cms-page-section-tip">
-              Select a section to edit its page, order, layout, images and body. Hidden sections
-              stay saved and can be published again.
+                {pageLabel(slug)}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="cms-x-list-scroll">
+          {visibleRecords.length ? (
+            groups.map((group) =>
+              group.slug ? (
+                <div className="cms-x-list-group" key={group.slug}>
+                  <div className="cms-x-list-group-head">
+                    <span>{pageLabel(group.slug)}</span>
+                    <small>{group.items.length}</small>
+                  </div>
+                  {group.items.map(renderItem)}
+                </div>
+              ) : (
+                group.items.map(renderItem)
+              ),
+            )
+          ) : (
+            <p className="cms-empty cms-list-empty">
+              {needle
+                ? "Nothing matches your search."
+                : collection === "sections" && pageFilter !== "all"
+                  ? `No sections are classified under ${pageLabel(pageFilter)} yet.`
+                  : collection === "articles" && storage === "local"
+                    ? "No articles are saved in this local preview. Connect this CMS to the live Cloudflare D1 database to edit live-site articles here."
+                    : collection === "testimonials" && storage === "local"
+                      ? labelOverride
+                        ? "No partner records are saved in this local preview. Connect this CMS to the live Cloudflare D1 database to edit live-site partners here."
+                        : "No testimonials are saved in this local preview. Connect this CMS to the live Cloudflare D1 database to edit live-site testimonials here."
+                      : `No ${labelOverride?.toLowerCase() ?? collectionLabels[collection].toLowerCase()} items yet.${canCreate ? " Add the first one." : ""}`}
             </p>
-          </>
-        )}
-        {visibleRecords.length ? (
-          visibleRecords.map((record) => (
-            <button
-              type="button"
-              key={record.id}
-              className={`cms-record-item ${activeRecord?.id === record.id ? "is-active" : ""}`}
-              onClick={() => onSelect(record.id)}
-            >
-              <span className="cms-record-item-title">{titleOf(record)}</span>
-              <span className="cms-record-item-meta">
-                <i className={`cms-status-dot cms-status-dot-${record.status}`} />
-                {collection === "sections"
-                  ? `${pageLabel(String(record.data["pageSlug"] ?? "/"))} · Order ${String(record.data["position"] ?? "—")} · ${record.status}`
-                  : `${record.status} · ${record.slug || "No URL"}`}
-              </span>
-            </button>
-          ))
-        ) : (
-          <p className="cms-empty cms-list-empty">
-            {collection === "sections" && pageFilter !== "all"
-              ? `No sections are classified under ${pageLabel(pageFilter)} yet.`
-              : collection === "articles" && storage === "local"
-                ? "No articles are saved in this local preview. Connect this CMS to the live Cloudflare D1 database to edit live-site articles here."
-                : collection === "testimonials" && storage === "local"
-                  ? labelOverride
-                    ? "No partner records are saved in this local preview. Connect this CMS to the live Cloudflare D1 database to edit live-site partners here."
-                    : "No testimonials are saved in this local preview. Connect this CMS to the live Cloudflare D1 database to edit live-site testimonials here."
-                  : `No ${labelOverride?.toLowerCase() ?? collectionLabels[collection].toLowerCase()} items yet.${canCreate ? " Add the first one." : ""}`}
-          </p>
-        )}
+          )}
+        </div>
       </aside>
       <section className="cms-form-panel">
         {activeRecord ? (
@@ -2114,6 +2298,8 @@ function RecordForm({
   const fields = Object.entries(record.data).filter(
     ([field]) =>
       field !== "managed" &&
+      field !== "siteImages" &&
+      field !== "siteText" &&
       (!isManagedSection || (field !== "pageSlug" && field !== "groupKey")) &&
       (!isHomePage ||
         ![
@@ -2251,12 +2437,23 @@ function RecordForm({
               "socialLinks",
             ].includes(field) || renderedValue.length > 120;
           const isImageField =
-            ["heroImage", "imageUrl", "image", "thumbnail", "logoUrl"].includes(field) &&
+            ["heroImage", "imageUrl", "image", "thumbnail", "logoUrl", "founderImage"].includes(field) &&
             typeof value === "string";
-          const savedImagePreview = isImageField ? getCmsImageUrl(renderedValue) : undefined;
-          const fallbackImage =
-            isImageField && !savedImagePreview ? getDefaultRecordImage(record, field) : undefined;
-          const imagePreview = savedImagePreview ?? fallbackImage;
+          if (isImageField) {
+            return (
+              <ImageFieldControl
+                key={field}
+                label={formatFieldName(field)}
+                value={renderedValue}
+                fallback={getDefaultRecordImage(record, field)}
+                images={pickerImages}
+                mediaRecords={mediaRecords}
+                busy={busy}
+                onUpload={onUpload}
+                onChange={(url) => updateField(field, url)}
+              />
+            );
+          }
           return (
             <label key={field} className={`cms-field ${isLong ? "cms-field-wide" : ""}`}>
               <span>{formatFieldName(field)}</span>
@@ -2312,6 +2509,19 @@ function RecordForm({
                     Use a smaller number to move this section higher on the page.
                   </small>
                 </>
+              ) : field === "tier" && record.data["groupKey"] === "about-team-members" ? (
+                <>
+                  <select
+                    value={renderedValue}
+                    onChange={(event) => updateField(field, event.target.value)}
+                  >
+                    <option value="lead">Department lead (top of a column)</option>
+                    <option value="member">Team member (under the lead)</option>
+                  </select>
+                  <small className="cms-field-hint">
+                    Members appear under the lead with the same department name.
+                  </small>
+                </>
               ) : field === "type" && record.collection === "testimonials" ? (
                 <select
                   value={renderedValue}
@@ -2320,70 +2530,6 @@ function RecordForm({
                   <option value="testimonial">Testimonial</option>
                   <option value="partner">Partner</option>
                 </select>
-              ) : isImageField ? (
-                <>
-                  <select
-                    value=""
-                    aria-label={`Choose ${formatFieldName(field)} from the image library`}
-                    onChange={(event) => {
-                      if (event.target.value === "__clear_image__") updateField(field, "");
-                      else if (event.target.value) updateField(field, event.target.value);
-                    }}
-                  >
-                    <option value="">Choose a website or media-library image</option>
-                    <option value="__clear_image__">Remove image from this content</option>
-                    <optgroup label="Website images">
-                      {builtInImages.map((image) => (
-                        <option key={image.url} value={image.url}>
-                          {image.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                    {mediaRecords.some((media) =>
-                      String(media.data["contentType"] ?? "").startsWith("image/"),
-                    ) && (
-                      <optgroup label="Uploaded media">
-                        {mediaRecords
-                          .filter((media) =>
-                            String(media.data["contentType"] ?? "").startsWith("image/"),
-                          )
-                          .map((media) => (
-                            <option key={media.id} value={String(media.data["url"] ?? "")}>
-                              {String(media.data["name"] ?? media.slug)}
-                            </option>
-                          ))}
-                      </optgroup>
-                    )}
-                  </select>
-                  <span className="cms-primary-button cms-upload-button cms-field-upload">
-                    <ImagePlus size={14} />
-                    Upload from computer
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/avif"
-                      aria-label={`Upload ${formatFieldName(field)} from your computer`}
-                      onChange={(event) => onUpload(event, (url) => updateField(field, url))}
-                      disabled={busy}
-                    />
-                  </span>
-                  <small className="cms-field-hint">
-                    Choose an existing image or upload a JPEG, PNG, WebP or AVIF file (up to 4 MB).
-                  </small>
-                  {imagePreview && (
-                    <>
-                      {!savedImagePreview && (
-                        <small className="cms-field-hint">
-                          Default image currently used on site
-                        </small>
-                      )}
-                      <img
-                        className="cms-image-field-preview"
-                        src={imagePreview}
-                        alt={`Preview for ${formatFieldName(field)}`}
-                      />
-                    </>
-                  )}
-                </>
               ) : isLong ? (
                 <textarea
                   rows={field === "items" ? 9 : 5}
@@ -2714,7 +2860,7 @@ function HomeHeroEditor({
   const videoPoster =
     typeof record.data["heroVideoPoster"] === "string" ? record.data["heroVideoPoster"] : "";
   const imageOptions = builtInImages.filter((image) =>
-    [heroImage, farmImage, roastImage, packageImage].includes(image.url),
+    [heroImage, roastImage].includes(image.url),
   );
   const uploadedImages = mediaRecords.filter((media) =>
     String(media.data["contentType"] ?? "").startsWith("image/"),

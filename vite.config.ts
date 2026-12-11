@@ -18,6 +18,7 @@ const loadLocalServerSecrets: Plugin = {
       "CMS_SESSION_SECRET",
       "GEMINI_API_KEY",
       "GEMINI_MODEL",
+      "DATABASE_URL",
     ] as const;
     for (const name of serverSecretNames) {
       if (process.env[name] === undefined && localEnvironment[name] !== undefined) {

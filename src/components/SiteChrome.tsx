@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ArrowDownRight, ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import officialLightLogo from "@/assets/official-logo-light.png";
 import officialDarkLogo from "@/assets/official-logo-dark.png";
@@ -10,8 +10,9 @@ import { IkambaAssistant } from "@/components/IkambaAssistant";
 import { trackPublicPageView } from "@/lib/cms-server";
 import { serviceLinks } from "@/lib/coffee-catalog";
 import type { AnalyticsDevice, CmsRecord } from "@/lib/cms-types";
+import { textData, tx } from "@/lib/site-text";
 
-const defaultLinks = [
+const defaultLinks = textData("site.defaultLinks", [
   { label: "Origin", to: "/origin" },
   { label: "Journey", to: "/journey" },
   { label: "Coffee", to: "/coffee" },
@@ -19,7 +20,7 @@ const defaultLinks = [
   { label: "Partnerships", to: "/partnerships" },
   { label: "Services", to: "/services" },
   { label: "Media", to: "/media" },
-] as const;
+] as const);
 const allowedHrefs = [
   "/origin",
   "/journey",
@@ -60,9 +61,37 @@ function getNavigationLinks(record: CmsRecord | null | undefined) {
   return links;
 }
 
+const footerTickerItems = textData("site.footerTickerItems", [
+  "Grown in Rwanda",
+  "Gitesi washing station",
+  "Karongi District",
+  "1,750–1,800 m altitude",
+  "100% Arabica",
+  "From crop to final pack",
+]);
+
+const mediaLinks = textData("site.mediaLinks", [
+  { view: "blog", label: "Blog · Stories" },
+  { view: "gallery", label: "Gallery · Moments" },
+] as const);
+
+const aboutLinks = textData("site.aboutLinks", [
+  { section: "story", label: "Our story" },
+  { section: "team", label: "Our team" },
+  { section: "values", label: "Core values" },
+] as const);
+
+/** Scrolls to an About section; used when the link is clicked while already on /about. */
+function scrollToAboutSection(section: string) {
+  window.setTimeout(() => {
+    document.getElementById(section)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 60);
+}
+
 export function SiteHeader({ navigation }: { navigation?: CmsRecord | null | undefined }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const progressRef = useRef<HTMLSpanElement>(null);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const links = getNavigationLinks(navigation);
 
@@ -76,17 +105,37 @@ export function SiteHeader({ navigation }: { navigation?: CmsRecord | null | und
   }, [pathname]);
 
   useEffect(() => {
-    const updateScrollState = () => setScrolled(window.scrollY > 24);
+    let frame = 0;
+    const updateScrollState = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        setScrolled(window.scrollY > 40);
+        const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = scrollable > 0 ? Math.min(1, window.scrollY / scrollable) : 0;
+        progressRef.current?.style.setProperty("--scroll-progress", progress.toFixed(4));
+      });
+    };
     updateScrollState();
     window.addEventListener("scroll", updateScrollState, { passive: true });
-    return () => window.removeEventListener("scroll", updateScrollState);
+    window.addEventListener("resize", updateScrollState);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", updateScrollState);
+      window.removeEventListener("resize", updateScrollState);
+    };
   }, []);
 
+  useEffect(() => setOpen(false), [pathname]);
+
   return (
-    <header className={`site-header ${scrolled ? "is-scrolled" : ""}`}>
+    <header
+      className={`site-header${scrolled ? " is-scrolled" : ""}${open ? " is-menu-open" : ""}`}
+    >
+      <span className="scroll-progress" ref={progressRef} aria-hidden="true" />
       <div className="site-header-inner">
         <Link to="/" className="brand-link" aria-label="Ikamba Coffee home">
-          <img src={officialLightLogo} alt="Ikamba Coffee" />
+          <img className="brand-logo-on-light" src={officialLightLogo} alt="Ikamba Coffee" />
+          <img className="brand-logo-on-dark" src={officialDarkLogo} alt="" aria-hidden="true" />
         </Link>
         <nav className="desktop-nav" aria-label="Main navigation">
           <Link
@@ -94,8 +143,7 @@ export function SiteHeader({ navigation }: { navigation?: CmsRecord | null | und
             className={`home-nav-link ${pathname === "/" ? "active" : ""}`}
             aria-current={pathname === "/" ? "page" : undefined}
           >
-            Home
-          </Link>
+            {tx("site.70f8bb", "Home")}</Link>
           <span className="nav-divider" />
           {links.map((link) =>
             link.to === "/services" ? (
@@ -124,7 +172,7 @@ export function SiteHeader({ navigation }: { navigation?: CmsRecord | null | und
                   <ChevronDown size={13} aria-hidden="true" />
                 </summary>
                 <div className="nav-dropdown-menu">
-                  <Link to="/services">All services</Link>
+                  <Link to="/services">{tx("site.53840e", "All services")}</Link>
                   {serviceLinks.map((service) => (
                     <Link
                       key={service.slug}
@@ -132,6 +180,82 @@ export function SiteHeader({ navigation }: { navigation?: CmsRecord | null | und
                       params={{ _splat: `services/${service.slug}` }}
                     >
                       {service.title}
+                    </Link>
+                  ))}
+                </div>
+              </details>
+            ) : link.to === "/about" ? (
+              <details
+                key={link.to}
+                className={`nav-dropdown${pathname === link.to ? " active" : ""}`}
+                onMouseEnter={(event) => {
+                  event.currentTarget.open = true;
+                }}
+                onMouseLeave={(event) => {
+                  if (!event.currentTarget.contains(document.activeElement)) {
+                    event.currentTarget.open = false;
+                  }
+                }}
+                onBlur={(event) => {
+                  if (
+                    !(event.relatedTarget instanceof Node) ||
+                    !event.currentTarget.contains(event.relatedTarget)
+                  ) {
+                    event.currentTarget.open = false;
+                  }
+                }}
+              >
+                <summary aria-label="Browse about sections">
+                  {link.label}
+                  <ChevronDown size={13} aria-hidden="true" />
+                </summary>
+                <div className="nav-dropdown-menu">
+                  {aboutLinks.map((item) => (
+                    <Link
+                      key={item.section}
+                      to="/about"
+                      hash={item.section}
+                      onClick={(event) => {
+                        event.currentTarget.closest("details")?.removeAttribute("open");
+                        if (pathname === "/about") scrollToAboutSection(item.section);
+                      }}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </details>
+            ) : link.to === "/media" ? (
+              <details
+                key={link.to}
+                className={`nav-dropdown${pathname === link.to ? " active" : ""}`}
+                onMouseEnter={(event) => {
+                  event.currentTarget.open = true;
+                }}
+                onMouseLeave={(event) => {
+                  if (!event.currentTarget.contains(document.activeElement)) {
+                    event.currentTarget.open = false;
+                  }
+                }}
+                onBlur={(event) => {
+                  if (
+                    !(event.relatedTarget instanceof Node) ||
+                    !event.currentTarget.contains(event.relatedTarget)
+                  ) {
+                    event.currentTarget.open = false;
+                  }
+                }}
+              >
+                <summary aria-label="Browse media">
+                  {link.label}
+                  <ChevronDown size={13} aria-hidden="true" />
+                </summary>
+                <div className="nav-dropdown-menu">
+                  <Link to="/media" search={{ view: "blog" }}>
+                    {tx("site.467198", "All media")}</Link>
+                  {mediaLinks.map((item) => (
+                    <Link key={item.view} to="/media" search={{ view: item.view }}>
+                      {item.label}
                     </Link>
                   ))}
                 </div>
@@ -150,7 +274,7 @@ export function SiteHeader({ navigation }: { navigation?: CmsRecord | null | und
         </nav>
         <div className="header-actions">
           <Link to="/partner-with-us" className="header-contact">
-            <span>Partner with us</span>
+            <span>{tx("site.d2def7", "Partner with us")}</span>
             <ArrowUpRight size={15} />
           </Link>
           <button
@@ -166,7 +290,7 @@ export function SiteHeader({ navigation }: { navigation?: CmsRecord | null | und
       {open && (
         <div className="mobile-nav-shell">
           <p>
-            Navigate the Ikamba story <ArrowDownRight size={14} />
+            {tx("site.67d136", "Navigate the Ikamba story ")}<ArrowDownRight size={14} />
           </p>
           <nav className="mobile-nav" aria-label="Mobile navigation">
             <Link
@@ -175,8 +299,7 @@ export function SiteHeader({ navigation }: { navigation?: CmsRecord | null | und
               onClick={() => setOpen(false)}
               aria-current={pathname === "/" ? "page" : undefined}
             >
-              Home
-              <ArrowUpRight size={18} />
+              {tx("site.70f8bb", "Home")}<ArrowUpRight size={18} />
             </Link>
             {links.map((link) =>
               link.to === "/services" ? (
@@ -190,8 +313,7 @@ export function SiteHeader({ navigation }: { navigation?: CmsRecord | null | und
                   </summary>
                   <div>
                     <Link to="/services" onClick={() => setOpen(false)}>
-                      All services
-                    </Link>
+                      {tx("site.53840e", "All services")}</Link>
                     {serviceLinks.map((service) => (
                       <Link
                         key={service.slug}
@@ -200,6 +322,55 @@ export function SiteHeader({ navigation }: { navigation?: CmsRecord | null | und
                         onClick={() => setOpen(false)}
                       >
                         {service.title}
+                      </Link>
+                    ))}
+                  </div>
+                </details>
+              ) : link.to === "/about" ? (
+                <details
+                  key={link.to}
+                  className={`mobile-nav-dropdown${pathname === link.to ? " active" : ""}`}
+                >
+                  <summary>
+                    <span>{link.label}</span>
+                    <ChevronDown size={18} aria-hidden="true" />
+                  </summary>
+                  <div>
+                    {aboutLinks.map((item) => (
+                      <Link
+                        key={item.section}
+                        to="/about"
+                        hash={item.section}
+                        onClick={() => {
+                          setOpen(false);
+                          if (pathname === "/about") scrollToAboutSection(item.section);
+                        }}
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                </details>
+              ) : link.to === "/media" ? (
+                <details
+                  key={link.to}
+                  className={`mobile-nav-dropdown${pathname === link.to ? " active" : ""}`}
+                >
+                  <summary>
+                    <span>{link.label}</span>
+                    <ChevronDown size={18} aria-hidden="true" />
+                  </summary>
+                  <div>
+                    <Link to="/media" search={{ view: "blog" }} onClick={() => setOpen(false)}>
+                      {tx("site.467198", "All media")}</Link>
+                    {mediaLinks.map((item) => (
+                      <Link
+                        key={item.view}
+                        to="/media"
+                        search={{ view: item.view }}
+                        onClick={() => setOpen(false)}
+                      >
+                        {item.label}
                       </Link>
                     ))}
                   </div>
@@ -240,7 +411,7 @@ export function SiteFooter({
   const footerTagline =
     typeof settings?.["footerTagline"] === "string"
       ? settings["footerTagline"]
-      : "From Rwanda, with care.";
+      : "From Rwanda, with care";
   const contactEmail =
     typeof settings?.["contactEmail"] === "string"
       ? settings["contactEmail"]
@@ -254,6 +425,20 @@ export function SiteFooter({
     <>
       <IkambaAssistant />
       <footer className="site-footer">
+        <div className="footer-ticker" aria-hidden="true">
+          <div className="footer-ticker-track">
+            {[0, 1].map((copy) => (
+              <span key={copy}>
+                {footerTickerItems.map((item) => (
+                  <span key={item}>
+                    {item}
+                    <i />
+                  </span>
+                ))}
+              </span>
+            ))}
+          </div>
+        </div>
         <div className="site-footer-grid">
           <div>
             <div className="footer-brand">
@@ -263,7 +448,7 @@ export function SiteFooter({
             <p>{footerDescription}</p>
           </div>
           <div className="footer-links">
-            <span>Explore</span>
+            <span>{tx("site.b965ae", "Explore")}</span>
             {links.map((link) => (
               <Link key={link.to} to={link.to}>
                 {link.label}
@@ -271,22 +456,24 @@ export function SiteFooter({
             ))}
           </div>
           <div className="footer-links">
-            <span>Connect</span>
-            <Link to="/partner-with-us">Partner with us</Link>
-            <a href={`mailto:${contactEmail}`}>Email Ikamba</a>
+            <span>{tx("site.b65463", "Connect")}</span>
+            <Link to="/partner-with-us">{tx("site.d2def7", "Partner with us")}</Link>
+            <a href={`mailto:${contactEmail}`}>{tx("site.7f5590", "Email Ikamba")}</a>
             {socialUrl && (
               <a href={socialUrl} target="_blank" rel="noreferrer">
-                Follow Ikamba
-              </a>
+                {tx("site.a28e4b", "Follow Ikamba")}</a>
             )}
-            <Link to="/admin">Admin</Link>
+            <Link to="/admin">{tx("site.4e7afe", "Admin")}</Link>
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} Ikamba Coffee · Rwanda</span>
+          <span>© {new Date().getFullYear()} {tx("site.1ae98b", " Ikamba Coffee · Rwanda")}</span>
           <span>
             <i />
-            Grown with purpose · Crafted at origin
+            {tx("site.3ef886", "Developed by")}{" "}
+            <a href="https://enoveta.com/" target="_blank" rel="noreferrer">
+              Enoveta
+            </a>
           </span>
         </div>
       </footer>
@@ -302,48 +489,48 @@ export function PageContentSections({
   pageSlug: string;
 }) {
   const defaultImages: Record<string, string> = {
-    "home-origin-story": "/images/coffee/rwanda-coffee-hills.jpg",
-    "home-coffee-formats": "/images/coffee/coffee-cherry-sorting.jpg",
-    "origin-growing-conditions": "/images/coffee/rwanda-coffee-hills.jpg",
-    "origin-people-and-harvest": "/images/coffee/rwanda-coffee-harvest.jpg",
-    "origin-careful-selection": "/images/coffee/coffee-cherry-sorting.jpg",
-    "journey-connected-craft": "/images/coffee/coffee-cherry-sorting.jpg",
-    "journey-ready-for-market": "/images/coffee/rwanda-drying-beds.jpg",
-    "journey-cherry-to-bean": "/images/coffee/coffee-cherries-hands.jpg",
-    "coffee-choose-a-format": "/images/coffee/rwanda-coffee-harvest.jpg",
-    "coffee-market-ready": "/images/coffee/coffee-cherry-sorting.jpg",
+    "home-origin-story": "/images/photos/blossom-hillside.jpg",
+    "home-coffee-formats": "/images/ikamba/roast-levels-lineup.jpg",
+    "origin-growing-conditions": "/images/photos/hillside-rows.jpg",
+    "origin-people-and-harvest": "/images/photos/hands-harvesting.jpg",
+    "origin-careful-selection": "/images/photos/hands-harvesting.jpg",
+    "journey-connected-craft": "/images/photos/green-to-roasted-hands.jpg",
+    "journey-ready-for-market": "/images/ikamba/roast-levels-jars.jpg",
+    "journey-cherry-to-bean": "/images/photos/flower-to-cup.jpg",
+    "coffee-choose-a-format": "/images/ikamba/roast-levels-green-beans.jpg",
+    "coffee-market-ready": "/images/photos/espresso-pour.jpg",
     "coffee-from-origin-to-format": "/images/coffee/rwanda-drying-beds.jpg",
-    "partnerships-market-fit": "/images/coffee/coffee-cherry-sorting.jpg",
-    "partnerships-origin-connection": "/images/coffee/rwanda-coffee-hills.jpg",
-    "partnerships-built-on-clarity": "/images/coffee/rwanda-drying-beds.jpg",
-    "partner-with-us-what-to-share": "/images/coffee/coffee-cherries-hands.jpg",
-    "partner-with-us-next-steps": "/images/coffee/rwanda-coffee-harvest.jpg",
-    "partner-with-us-how-we-respond": "/images/coffee/rwanda-drying-beds.jpg",
-    "about-why-origin": "/images/coffee/rwanda-coffee-hills.jpg",
-    "about-people-and-care": "/images/coffee/coffee-cherry-sorting.jpg",
-    "about-made-to-be-shared": "/images/coffee/rwanda-drying-beds.jpg",
+    "partnerships-market-fit": "/images/ikamba/team-expo-booth-2.jpg",
+    "partnerships-origin-connection": "/images/photos/cherries-branch.jpg",
+    "partnerships-built-on-clarity": "/images/ikamba/team-meeting.jpg",
+    "partner-with-us-what-to-share": "/images/ikamba/team-meeting-2.jpg",
+    "partner-with-us-next-steps": "/images/ikamba/partnership-handshake-2.jpg",
+    "partner-with-us-how-we-respond": "/images/photos/green-beans-basket.jpg",
+    "about-why-origin": "/images/photos/mountain-coffee-farm.jpg",
+    "about-people-and-care": "/images/photos/hands-harvesting.jpg",
+    "about-made-to-be-shared": "/images/ikamba/partnership-handshake.jpg",
   };
   const defaultImageAltTexts: Record<string, string> = {
-    "home-origin-story": "Coffee plants growing across Rwanda's green hills",
-    "home-coffee-formats": "Coffee cherries being sorted after harvest",
-    "origin-growing-conditions": "Coffee plants growing across Rwanda's green hills",
-    "origin-people-and-harvest": "Coffee cherries gathered after harvest in Rwanda",
-    "origin-careful-selection": "Coffee cherries being sorted by hand",
-    "journey-connected-craft": "Coffee cherries being sorted with care",
-    "journey-ready-for-market": "Coffee drying on raised beds in Rwanda",
-    "journey-cherry-to-bean": "Freshly picked coffee cherries held carefully at harvest",
-    "coffee-choose-a-format": "Rwandan coffee cherries gathered for harvest",
-    "coffee-market-ready": "Coffee cherries being sorted before preparation",
-    "coffee-from-origin-to-format": "Coffee carefully laid out to dry after harvest",
-    "partnerships-market-fit": "Coffee cherries being sorted for partner markets",
-    "partnerships-origin-connection": "Coffee plants growing across Rwanda's green hills",
-    "partnerships-built-on-clarity": "Coffee drying at a Rwandan coffee station",
-    "partner-with-us-what-to-share": "Freshly picked coffee cherries held carefully at harvest",
-    "partner-with-us-next-steps": "Coffee cherries gathered after harvest in Rwanda",
-    "partner-with-us-how-we-respond": "Coffee beds prepared for the next stage of processing",
-    "about-why-origin": "Green coffee plants following the hills of Rwanda",
-    "about-people-and-care": "Coffee cherries being sorted by hand after harvest",
-    "about-made-to-be-shared": "Coffee drying in the open air on raised beds in Rwanda",
+    "home-origin-story": tx("site.9e07af", "Coffee plants in white blossom on a highland hillside"),
+    "home-coffee-formats": tx("site.a95205", "Ikamba coffee from green beans to light, medium and dark roasts, with retail packs behind"),
+    "origin-growing-conditions": tx("site.e1f4c6", "Rows of coffee plants on a hillside below the mountains"),
+    "origin-people-and-harvest": tx("site.7003aa", "Hands harvesting ripe coffee cherries from the branch"),
+    "origin-careful-selection": tx("site.40aeca", "Ripe red coffee cherries on the branch, with a green hillside behind"),
+    "journey-connected-craft": tx("site.3cf582", "Green and roasted coffee beans passed from hand to hand"),
+    "journey-ready-for-market": tx("site.ddd6f1", "Ikamba dark, medium and light roast jars beside a dish of green coffee"),
+    "journey-cherry-to-bean": tx("site.fbd5f5", "The life of coffee, from blossom and cherry to bean and cup"),
+    "coffee-choose-a-format": tx("site.0aaaf4", "Green coffee beans in front of Ikamba light, medium and dark roast jars"),
+    "coffee-market-ready": tx("site.3c32de", "Espresso pouring into a cup"),
+    "coffee-from-origin-to-format": tx("site.592d43", "Coffee drying on raised beds in Rwanda"),
+    "partnerships-market-fit": tx("site.ik01a1", "The Ikamba team presenting coffee to buyers at a Rwanda Coffee exhibition"),
+    "partnerships-origin-connection": tx("site.4ff5fa", "Ripe and ripening coffee cherries on the branch"),
+    "partnerships-built-on-clarity": tx("site.ik01a2", "The Ikamba team in a partnership meeting"),
+    "partner-with-us-what-to-share": tx("site.ik01a3", "The Ikamba team discussing a new partnership"),
+    "partner-with-us-next-steps": tx("site.ik01a5", "Ikamba and partners joining hands over a new agreement"),
+    "partner-with-us-how-we-respond": tx("site.127651", "Raw green coffee beans in a woven basket"),
+    "about-why-origin": tx("site.d9a5f1", "Coffee shrubs with ripe cherries on a mountain hillside farm"),
+    "about-people-and-care": tx("site.7003aa", "Hands harvesting ripe coffee cherries from the branch"),
+    "about-made-to-be-shared": tx("site.ik01a4", "The Ikamba team receiving a certificate at a Rwanda Coffee showcase"),
   };
   const defaultLayouts: Record<string, string> = {
     "home-origin-story": "editorial",
@@ -352,7 +539,7 @@ export function PageContentSections({
     "origin-people-and-harvest": "reverse",
     "origin-careful-selection": "panel",
     "journey-connected-craft": "panel",
-    "journey-ready-for-market": "feature",
+    "journey-ready-for-market": "split",
     "journey-cherry-to-bean": "editorial",
     "coffee-choose-a-format": "reverse",
     "coffee-market-ready": "panel",
@@ -438,10 +625,10 @@ export function RouteUnavailable({
     <main className="site-page inner-page">
       <SiteHeader navigation={navigation} />
       <section className="cms-public-not-found">
-        <span>IKAMBA COFFEE</span>
-        <h1>This page is not available.</h1>
-        <p>It may be a draft, unpublished, or no longer part of our story.</p>
-        <Link to="/">Return to the homepage</Link>
+        <span>{tx("site.b46d9b", "IKAMBA COFFEE")}</span>
+        <h1>{tx("site.8bd1de", "This page is not available")}</h1>
+        <p>{tx("site.46728c", "It may be a draft, unpublished, or no longer part of our story.")}</p>
+        <Link to="/">{tx("site.58e592", "Return to the homepage")}</Link>
       </section>
       <SiteFooter navigation={navigation} settingsRecord={settingsRecord} />
     </main>

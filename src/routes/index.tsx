@@ -21,6 +21,7 @@ import {
 import { getCmsImageUrl, getCmsVideoUrl } from "@/lib/cms-media";
 import { defaultHomeHeroSlides, getHomeHeroSlides } from "@/lib/cms-home-hero";
 import { BotanicalMark } from "@/components/BotanicalMark";
+import { getCoffeeCategoryForProduct } from "@/lib/coffee-catalog";
 import {
   getManagedSection,
   getManagedSectionGroup,
@@ -28,10 +29,9 @@ import {
   getRecordText,
 } from "@/lib/cms-types";
 import { getPublicCmsData } from "@/lib/cms-server";
-import heroImage from "@/assets/ikamba-hero.jpg";
-import farmImage from "@/assets/ikamba-farm.jpg";
-import roastImage from "@/assets/ikamba-roast.jpg";
-import packageImage from "@/assets/ikamba-package.jpg";
+import { CoffeeMedia, PACKAGING_FOREST } from "@/components/CoffeeMedia";
+import { applySiteText, tx } from "@/lib/site-text";
+import { SiteClosing } from "@/components/SiteClosing";
 
 export const Route = createFileRoute("/")({
   loader: () => getPublicCmsData(),
@@ -62,6 +62,7 @@ export const Route = createFileRoute("/")({
 
 function HomePage() {
   const cms = Route.useLoaderData();
+  applySiteText(cms.settings);
   const homePage = cms.pages.find((page) => page.slug === "/");
   const savedHeroSlides = getHomeHeroSlides(homePage);
   const heroSlides = savedHeroSlides.length ? savedHeroSlides : defaultHomeHeroSlides;
@@ -74,11 +75,7 @@ function HomePage() {
   const heroMode = homePage?.data["heroMode"] === "video" ? "video" : "slides";
   const videoUrl = getCmsVideoUrl(homePage?.data["heroVideoUrl"]);
   const showVideo = heroMode === "video" && Boolean(videoUrl) && !videoFailed;
-  const heroImages = [
-    "/images/coffee/coffee-cherries-hands.jpg",
-    "/images/coffee/rwanda-coffee-hills.jpg",
-    "/images/coffee/rwanda-drying-beds.jpg",
-  ];
+  const heroImages = defaultHomeHeroSlides.map((slide) => slide.imageUrl);
   const videoPoster =
     getCmsImageUrl(homePage?.data["heroVideoPoster"]) ??
     getCmsImageUrl(currentSlide.imageUrl) ??
@@ -104,7 +101,6 @@ function HomePage() {
   if (!homePage) {
     return <RouteUnavailable navigation={cms.navigation} settingsRecord={cms.settings} />;
   }
-  const heroImageUrl = getCmsImageUrl(currentSlide.imageUrl) ?? heroImages[slideIndex % 3];
   const overview = getManagedSection(cms.sections, "home-overview");
   const overviewCards = getManagedSectionGroup(cms.sections, "/", "home-overview-cards");
   const about = getManagedSection(cms.sections, "home-about");
@@ -113,7 +109,6 @@ function HomePage() {
   const market = getManagedSection(cms.sections, "home-market");
   const journal = getManagedSection(cms.sections, "home-journal");
   const testimonials = getManagedSection(cms.sections, "home-testimonials");
-  const partnership = getManagedSection(cms.sections, "home-partnership");
   const titleLines = currentSlide.title.split(/\n|\r?\n/);
   const homeCoffeeProducts = cms.products.filter(
     (product) =>
@@ -157,13 +152,17 @@ function HomePage() {
           />
         ) : (
           <div className="home-hero-visual">
-            <img
-              key={`${slideIndex}-${heroImageUrl}`}
-              className="home-hero-slide-image"
-              src={heroImageUrl}
-              alt={currentSlide.imageAlt}
-              fetchPriority="high"
-            />
+            {heroSlides.map((slide, index) => (
+              <img
+                key={`${index}-${slide.imageUrl}`}
+                className={`home-hero-slide-image${index === slideIndex ? " is-active" : ""}`}
+                src={getCmsImageUrl(slide.imageUrl) ?? heroImages[index % heroImages.length]}
+                alt={index === slideIndex ? slide.imageAlt : ""}
+                aria-hidden={index === slideIndex ? undefined : true}
+                fetchPriority={index === 0 ? "high" : "low"}
+                decoding="async"
+              />
+            ))}
           </div>
         )}
         <div className="home-hero-shade" />
@@ -184,17 +183,16 @@ function HomePage() {
           <p className="home-hero-copy">{currentSlide.copy}</p>
           <div className="hero-actions">
             <Link to="/coffee" className="button-primary-new">
-              Explore our coffee <ArrowRight size={18} />
+              {tx("home.9b6c01", "Explore our coffee ")}<ArrowRight size={18} />
             </Link>
             <Link to="/journey" className="button-ghost-new">
-              Discover our journey
-            </Link>
+              {tx("home.274eb8", "Discover our journey")}</Link>
           </div>
         </div>
         <div className="hero-key-points" aria-label="Ikamba Coffee at a glance">
-          <span>Rwandan origin</span>
-          <span>Care at every stage</span>
-          <span>Formats for every market</span>
+          <span>{tx("home.d3d849", "Rwandan origin")}</span>
+          <span>{tx("home.053a1f", "Care at every stage")}</span>
+          <span>{tx("home.8c36cd", "Formats for every market")}</span>
         </div>
         {!showVideo && heroSlides.length > 1 && (
           <div className="hero-carousel-controls" aria-label="Homepage slide controls">
@@ -269,15 +267,17 @@ function HomePage() {
                 "home-overview-origin": {
                   destination: "/origin",
                   className: "overview-card-image",
-                  fallbackImage: farmImage,
+                  fallbackImage: "/images/coffee/rwanda-coffee-hills.jpg",
                 },
                 "home-overview-journey": {
                   destination: "/journey",
                   className: "overview-card-dark",
+                  fallbackImage: "/images/photos/green-to-roasted-hands.jpg",
                 },
                 "home-overview-coffee": {
                   destination: "/coffee",
                   className: "overview-card-light",
+                  fallbackImage: "/images/photos/beans-in-sack.jpg",
                 },
               };
               const config = cardConfig[card.slug] ?? {
@@ -339,7 +339,7 @@ function HomePage() {
               )}
               loading="lazy"
             />
-            <span>IKAMBA COFFEE · RWANDA</span>
+            <span>{tx("home.f80f40", "IKAMBA COFFEE · RWANDA")}</span>
           </div>
           <div className="home-about-copy">
             <p className="section-kicker">{getRecordText(about, "eyebrow", "About Ikamba")}</p>
@@ -356,7 +356,7 @@ function HomePage() {
         <section className="impact-section" aria-labelledby="impact-title">
           <div className="impact-inner">
             <div className="impact-heading">
-              <p className="impact-eyebrow">From Rwanda, together</p>
+              <p className="impact-eyebrow">{tx("home.92cd21", "From Rwanda, together")}</p>
               <h2 id="impact-title">{getRecordText(impact, "title", "Our Impact")}</h2>
               <p>{getRecordText(impact, "body", "")}</p>
             </div>
@@ -393,7 +393,7 @@ function HomePage() {
         <section className="process-feature">
           <div className="process-image">
             <img
-              src={getCmsImageUrl(process.data["imageUrl"]) ?? roastImage}
+              src={getCmsImageUrl(process.data["imageUrl"]) ?? "/images/photos/roaster-drum.jpg"}
               alt={getRecordText(process, "imageAlt", "Coffee roasting craft")}
             />
             <span>{getRecordText(process, "eyebrow", "")}</span>
@@ -438,30 +438,47 @@ function HomePage() {
           </div>
           <div className="market-products">
             {homeCoffeeProducts.length ? (
-              homeCoffeeProducts.map((product, index) => (
-                <Link to="/coffee" className="market-product" key={product.id}>
-                  <span>{String(index + 1).padStart(2, "0")}</span>
-                  <div>
-                    <h3>{getRecordText(product, "name", product.slug)}</h3>
-                    <p>
-                      {getRecordText(product, "format", getRecordText(product, "description", ""))}
-                    </p>
-                  </div>
-                  <ArrowRight size={20} />
-                </Link>
-              ))
+              homeCoffeeProducts.map((product, index) => {
+                const category = getCoffeeCategoryForProduct(
+                  `${getRecordText(product, "name", "")} ${product.slug}`,
+                  getRecordText(product, "category", ""),
+                );
+                return (
+                  <Link to="/coffee" className="market-product" key={product.id}>
+                    <span>{String(index + 1).padStart(2, "0")}</span>
+                    <div>
+                      <h3>{getRecordText(product, "name", product.slug)}</h3>
+                      <p>
+                        {getRecordText(
+                          product,
+                          "format",
+                          getRecordText(product, "description", ""),
+                        )}
+                      </p>
+                      {category && (
+                        <ul className="market-product-types" aria-label={`${category.title} types`}>
+                          {category.types.map((type) => (
+                            <li key={type}>{type}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                    <ArrowRight size={20} />
+                  </Link>
+                );
+              })
             ) : (
               <div className="market-products-empty">
-                <p>Current product details are being updated.</p>
+                <p>{tx("home.5ae994", "Current product details are being updated.")}</p>
                 <Link to="/partner-with-us" className="text-link">
-                  Ask about availability <ArrowRight size={17} />
+                  {tx("home.594816", "Ask about availability ")}<ArrowRight size={17} />
                 </Link>
               </div>
             )}
           </div>
-          <img
-            src={getCmsImageUrl(market.data["imageUrl"]) ?? packageImage}
-            alt={getRecordText(market, "imageAlt", "Ikamba coffee packaging")}
+          <CoffeeMedia
+            src={getCmsImageUrl(market.data["imageUrl"]) ?? PACKAGING_FOREST}
+            alt={getRecordText(market, "imageAlt", "Ikamba retail coffee packs on the roastery bench")}
             className="market-image"
           />
         </section>
@@ -483,11 +500,20 @@ function HomePage() {
                 href={`/journal/${encodeURIComponent(article.slug)}`}
                 className="home-story-card"
               >
-                <span>Ikamba Journal</span>
+                {getCmsImageUrl(article.data["imageUrl"]) && (
+                  <figure className="home-story-cover">
+                    <img
+                      src={getCmsImageUrl(article.data["imageUrl"])}
+                      alt={getRecordText(article, "imageAlt", "")}
+                      loading="lazy"
+                    />
+                  </figure>
+                )}
+                <span>{getRecordText(article, "category", "Ikamba Journal")}</span>
                 <h3>{getRecordText(article, "title", article.slug)}</h3>
                 <p>{getRecordText(article, "excerpt", "")}</p>
                 <strong>
-                  Read story <ArrowRight size={16} />
+                  {tx("home.04c5d2", "Read story ")}<ArrowRight size={16} />
                 </strong>
               </a>
             ))}
@@ -514,21 +540,7 @@ function HomePage() {
 
       <PageContentSections sections={cms.sections} pageSlug="/" />
 
-      {partnership && (
-        <section className="partnership-banner home-partnership-closing">
-          <div>
-            <p className="section-kicker">{getRecordText(partnership, "eyebrow", "")}</p>
-            <h2>{getRecordText(partnership, "title", "")}</h2>
-          </div>
-          <div>
-            <p>{getRecordText(partnership, "body", "")}</p>
-            <Link to="/partnerships" className="button-light-new">
-              {getRecordText(partnership, "linkText", "Start a conversation")}{" "}
-              <ArrowRight size={18} />
-            </Link>
-          </div>
-        </section>
-      )}
+      <SiteClosing page="home" settings={cms.settings} />
       <SiteFooter navigation={cms.navigation} settingsRecord={cms.settings} />
     </main>
   );

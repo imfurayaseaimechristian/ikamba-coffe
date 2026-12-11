@@ -1,12 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, BookOpen, Image as ImageIcon } from "lucide-react";
-import { useState } from "react";
+import { ArrowRight, BookOpen } from "lucide-react";
 import { RouteUnavailable, SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { getCmsImageUrl } from "@/lib/cms-media";
 import { getRecordText } from "@/lib/cms-types";
 import { getPublicCmsData } from "@/lib/cms-server";
+import { getSiteImage } from "@/lib/site-images";
+import { applySiteText, textData, tx } from "@/lib/site-text";
+import { SiteClosing } from "@/components/SiteClosing";
 
 export const Route = createFileRoute("/media")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    view: search["view"] === "gallery" ? ("gallery" as const) : ("blog" as const),
+  }),
   loader: () => getPublicCmsData(),
   head: ({ loaderData }) => {
     const page = loaderData?.pages.find((item) => item.slug === "/media");
@@ -27,38 +32,54 @@ export const Route = createFileRoute("/media")({
   component: MediaPage,
 });
 
-const galleryItems = [
+const galleryItems = textData("media.galleryItems", [
   {
-    image: "/images/coffee/rwanda-coffee-hills.jpg",
-    alt: "Coffee plants growing across Rwanda's green hills",
-    label: "Rwanda · Origin",
+    slot: "media.gallery-1",
+    alt: "Coffee shrubs with ripe cherries on a mountain hillside farm",
+    label: "Origin · Highlands",
   },
   {
-    image: "/images/coffee/coffee-cherries-hands.jpg",
-    alt: "Fresh coffee cherries held carefully at harvest",
+    slot: "media.gallery-2",
+    alt: "Coffee plants in white blossom",
+    label: "Season · Blossom",
+  },
+  {
+    slot: "media.gallery-3",
+    alt: "A hand picking ripe red coffee cherries",
     label: "Harvest · People",
   },
   {
-    image: "/images/coffee/coffee-cherry-sorting.jpg",
-    alt: "Coffee cherries being sorted after harvest",
-    label: "Selection · Care",
+    slot: "media.gallery-4",
+    alt: "Coffee cherries soaking in a wooden washing channel",
+    label: "Processing · Water",
   },
   {
-    image: "/images/coffee/rwanda-drying-beds.jpg",
-    alt: "Coffee drying on raised beds in Rwanda",
-    label: "Preparation · Craft",
+    slot: "media.gallery-5",
+    alt: "Coffee drying on raised beds in the sun",
+    label: "Drying · Patience",
   },
   {
-    image: "/images/coffee/rwanda-coffee-harvest.jpg",
-    alt: "Coffee harvest in Rwanda",
-    label: "Season · Origin",
+    slot: "media.gallery-6",
+    alt: "Raw green coffee beans in a woven basket",
+    label: "Green · Graded",
   },
-];
+  {
+    slot: "media.gallery-7",
+    alt: "Freshly roasted coffee beans turning in the roaster",
+    label: "Roast · Craft",
+  },
+  {
+    slot: "media.gallery-8",
+    alt: "Espresso pouring into a cup",
+    label: "Cup · Shared",
+  },
+]);
 
 function MediaPage() {
   const cms = Route.useLoaderData();
+  applySiteText(cms.settings);
+  const { view: activeView } = Route.useSearch();
   const page = cms.pages.find((item) => item.slug === "/media");
-  const [activeView, setActiveView] = useState<"blog" | "gallery">("blog");
   if (!page) return <RouteUnavailable navigation={cms.navigation} settingsRecord={cms.settings} />;
   const heroImage =
     getCmsImageUrl(page.data["heroImage"]) ?? "/images/coffee/rwanda-coffee-hills.jpg";
@@ -70,87 +91,27 @@ function MediaPage() {
         <img src={heroImage} alt="Coffee growing across Rwanda's green hills" />
         <div className="page-hero-overlay" />
         <div>
-          <p>{getRecordText(page, "eyebrow", "Stories & gallery")}</p>
-          <h1>
-            A closer look
-            <br />
-            <em>at the Ikamba story.</em>
-          </h1>
+          <p>{activeView === "blog" ? tx("media.6429b6", "IKAMBA JOURNAL") : tx("media.4233da", "GALLERY · RWANDA")}</p>
+          <h1>{activeView === "blog" ? tx("media.1e99bc", "Stories from the journey") : tx("media.49b948", "Moments from origin")}</h1>
           <span>
-            {getRecordText(page, "heroIntro", "Read stories and explore moments from Rwanda.")}
+            {activeView === "blog"
+              ? tx("media.8a691b", "Read stories about Ikamba Coffee and the people, places and craft behind every cup.")
+              : tx("media.5da9d8", "Explore the people, places and harvests behind Rwandan coffee.")}
           </span>
         </div>
       </section>
 
       <div className="media-browser">
-        <nav className="media-section-nav" role="tablist" aria-label="Media sections">
-          <button
-            type="button"
-            role="tab"
-            id="media-tab-blog"
-            aria-selected={activeView === "blog"}
-            aria-controls="media-panel-blog"
-            tabIndex={activeView === "blog" ? 0 : -1}
-            onClick={() => setActiveView("blog")}
-            onKeyDown={(event) => {
-              if (event.key === "ArrowRight" || event.key === "End") {
-                event.preventDefault();
-                setActiveView("gallery");
-                event.currentTarget.parentElement
-                  ?.querySelector<HTMLButtonElement>("#media-tab-gallery")
-                  ?.focus();
-              } else if (event.key === "ArrowLeft" || event.key === "Home") {
-                event.preventDefault();
-                setActiveView("blog");
-              }
-            }}
-          >
-            <BookOpen size={17} aria-hidden="true" />
-            <span>
-              <strong>Blog</strong>
-              <small>Stories from the journey</small>
-            </span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="media-tab-gallery"
-            aria-selected={activeView === "gallery"}
-            aria-controls="media-panel-gallery"
-            tabIndex={activeView === "gallery" ? 0 : -1}
-            onClick={() => setActiveView("gallery")}
-            onKeyDown={(event) => {
-              if (event.key === "ArrowLeft" || event.key === "Home") {
-                event.preventDefault();
-                setActiveView("blog");
-                event.currentTarget.parentElement
-                  ?.querySelector<HTMLButtonElement>("#media-tab-blog")
-                  ?.focus();
-              } else if (event.key === "ArrowRight" || event.key === "End") {
-                event.preventDefault();
-                setActiveView("gallery");
-              }
-            }}
-          >
-            <ImageIcon size={17} aria-hidden="true" />
-            <span>
-              <strong>Gallery</strong>
-              <small>Moments from Rwanda</small>
-            </span>
-          </button>
-        </nav>
-
         {activeView === "blog" ? (
           <section
             className="media-blog"
             id="media-panel-blog"
-            role="tabpanel"
-            aria-labelledby="media-tab-blog"
+            aria-labelledby="media-content-title"
             tabIndex={0}
           >
             <div className="media-section-heading">
-              <p className="section-kicker">IKAMBA JOURNAL</p>
-              <h2 id="media-content-title">Stories from the coffee journey.</h2>
+              <p className="section-kicker">{tx("media.6429b6", "IKAMBA JOURNAL")}</p>
+              <h2 id="media-content-title">{tx("media.22df04", "Stories from the coffee journey")}</h2>
             </div>
             {cms.articles.length ? (
               <div className="media-blog-grid">
@@ -179,7 +140,7 @@ function MediaPage() {
                         <h3>{getRecordText(article, "title", article.slug)}</h3>
                         <p>{getRecordText(article, "excerpt", "")}</p>
                         <strong>
-                          Read story <ArrowRight size={15} />
+                          {tx("media.04c5d2", "Read story ")}<ArrowRight size={15} />
                         </strong>
                       </div>
                     </Link>
@@ -188,29 +149,27 @@ function MediaPage() {
               </div>
             ) : (
               <p className="media-empty">
-                New journal stories are being prepared. Please visit again soon.
-              </p>
+                {tx("media.41dcf1", "New journal stories are being prepared. Please visit again soon.")}</p>
             )}
           </section>
         ) : (
           <section
             className="media-gallery"
             id="media-panel-gallery"
-            role="tabpanel"
-            aria-labelledby="media-tab-gallery"
+            aria-labelledby="media-content-title"
             tabIndex={0}
           >
             <div className="media-section-heading">
-              <p className="section-kicker">GALLERY · RWANDA</p>
-              <h2 id="media-content-title">A visual journey from origin.</h2>
+              <p className="section-kicker">{tx("media.4233da", "GALLERY · RWANDA")}</p>
+              <h2 id="media-content-title">{tx("media.7018f1", "A visual journey from origin")}</h2>
             </div>
             <div className="media-gallery-grid">
               {galleryItems.map((item, index) => (
                 <figure
                   className={`media-gallery-item media-gallery-item-${index + 1}`}
-                  key={item.image}
+                  key={item.slot}
                 >
-                  <img src={item.image} alt={item.alt} loading="lazy" />
+                  <img src={getSiteImage(cms.settings, item.slot)} alt={item.alt} loading="lazy" />
                   <figcaption>{item.label}</figcaption>
                 </figure>
               ))}
@@ -218,6 +177,7 @@ function MediaPage() {
           </section>
         )}
       </div>
+      <SiteClosing page="media" settings={cms.settings} />
       <SiteFooter navigation={cms.navigation} settingsRecord={cms.settings} />
     </main>
   );

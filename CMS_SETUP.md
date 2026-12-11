@@ -1,21 +1,70 @@
 # Ikamba CMS deployment setup
 
-The public website reads published content from Cloudflare D1. CMS changes, media
-records, pages, sections, products, articles, testimonials, navigation, settings
-and team roles are stored persistently; uploaded image and homepage-video bytes
-are stored in R2.
+The website's database is PostgreSQL. Pages, sections, products, articles,
+testimonials, navigation, settings, team roles, media records, partnership
+inquiries and page-view analytics are all stored there. Uploaded image and
+homepage-video bytes are stored in Cloudflare R2.
+
+## PostgreSQL
+
+Any PostgreSQL 13 or newer works: Neon, Supabase, Railway, Render, a managed
+cloud database or your own server.
+
+1. Create a database and copy its connection string, for example
+   `postgres://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require`.
+2. Give it to the app as `DATABASE_URL`:
+   - **Cloudflare Worker:** add it as a secret:
+     `npx wrangler secret put DATABASE_URL`
+   - **Local development:** add a line `DATABASE_URL=...` to `.env.local`.
+3. Start the app. The tables are created automatically on first connection
+   (the same schema is in `migrations/postgres/0001_init.sql` if you prefer to
+   run it yourself with `psql -f`). An empty database is filled with the
+   default Ikamba content on the first request.
+
+To bring existing content across instead of starting from the defaults:
+
+```powershell
+# From the local development store (.local-cms)
+$env:DATABASE_URL = "postgres://..."; node scripts/migrate-to-postgres.mjs
+
+# From the live Cloudflare D1 database: export each table, then import the folder
+mkdir d1-export
+foreach ($t in "cms_records","cms_inquiries","cms_analytics_daily","cms_analytics_devices_daily") {
+  npx wrangler d1 execute <YOUR_D1_DATABASE_NAME> --remote --json --command "SELECT * FROM $t" > "d1-export/$t.json"
+}
+node scripts/migrate-to-postgres.mjs --from-d1 d1-export
+```
+
+The import can be run again safely; rows with the same key are updated.
+
+Notes:
+
+- Use a pooled connection string if your provider offers one (Neon's
+  `-pooler` host, Supabase's port 6543). On Cloudflare you can also put
+  [Hyperdrive](https://developers.cloudflare.com/hyperdrive/) in front of the
+  database and bind it as `IKAMBA_PG`; the app uses that binding's connection
+  string when present.
+- Add `?max=N` to the connection string to cap the number of connections the
+  app opens (default 5 in Node, 1 per request on Cloudflare).
+- When no `DATABASE_URL` is set, the app still reads a D1 binding named
+  `IKAMBA_DB` if one exists, and in local development it falls back to the
+  `.local-cms` JSON files. This keeps the site running while you switch over.
 
 ## Cloudflare resources
 
-In the Worker that serves this app, add these bindings using the exact binding
-names:
+In the Worker that serves this app, add this binding using the exact name:
 
 | Binding        | Cloudflare resource |
 | -------------- | ------------------- |
-| `IKAMBA_DB`    | Your D1 database    |
 | `IKAMBA_MEDIA` | Your R2 bucket      |
 
-Apply the initial schema to the selected D1 database:
+In local development without R2, uploads are saved to `.local-cms/media`.
+
+### Legacy: Cloudflare D1
+
+Before PostgreSQL, content lived in a D1 database bound as `IKAMBA_DB`. Its
+SQLite migrations are kept in `migrations/` for reference and for exporting
+the old data. To apply them to a D1 database:
 
 ```powershell
 npx wrangler d1 migrations apply <YOUR_D1_DATABASE_NAME> --remote --directory migrations

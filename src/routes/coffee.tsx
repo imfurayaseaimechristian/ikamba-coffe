@@ -7,18 +7,16 @@ import {
   SiteFooter,
 } from "@/components/SiteChrome";
 import { getCmsImageUrl } from "@/lib/cms-media";
-import { coffeeCategories } from "@/lib/coffee-catalog";
-import farmImage from "@/assets/ikamba-farm.jpg";
+import { getCoffeeCategoryForProduct } from "@/lib/coffee-catalog";
 import heroImage from "@/assets/ikamba-hero.jpg";
-import packageImage from "@/assets/ikamba-package.jpg";
-import roastImage from "@/assets/ikamba-roast.jpg";
+import { CoffeeMedia, PACKAGING_GOLD } from "@/components/CoffeeMedia";
 import {
-  getInternalRecordHref,
-  getManagedSection,
   getRecordLines,
   getRecordText,
 } from "@/lib/cms-types";
 import { getPublicCmsData } from "@/lib/cms-server";
+import { applySiteText, tx } from "@/lib/site-text";
+import { SiteClosing } from "@/components/SiteClosing";
 
 export const Route = createFileRoute("/coffee")({
   loader: () => getPublicCmsData(),
@@ -43,6 +41,7 @@ export const Route = createFileRoute("/coffee")({
 
 function CoffeePage() {
   const cms = Route.useLoaderData();
+  applySiteText(cms.settings);
   const page = cms.pages.find((item) => item.slug === "/coffee");
   if (!page) return <RouteUnavailable navigation={cms.navigation} settingsRecord={cms.settings} />;
   const titleLines = getRecordLines(
@@ -68,12 +67,12 @@ function CoffeePage() {
     const category =
       `${getRecordText(product, "name", "")} ${getRecordText(product, "category", "")}`.toLowerCase();
     const fallbackImage = /green|origin/i.test(category)
-      ? farmImage
+      ? "/images/photos/green-beans-basket.jpg"
       : /retail|pack/i.test(category)
-        ? packageImage
+        ? PACKAGING_GOLD
         : /ground/i.test(category)
-          ? heroImage
-          : roastImage;
+          ? "/images/photos/beans-and-grounds.jpg"
+          : "/images/photos/roaster-drum.jpg";
     const imagePosition = /green|origin/i.test(category)
       ? "25% center"
       : /retail|pack/i.test(category)
@@ -81,13 +80,10 @@ function CoffeePage() {
         : /ground/i.test(category)
           ? "center 68%"
           : "center";
-    const typeCategory = /green|origin/i.test(category)
-      ? coffeeCategories.find((item) => item.slug === "green-coffee-beans")
-      : /ground/i.test(category)
-        ? coffeeCategories.find((item) => item.slug === "ground-coffee")
-        : /roast|bean/i.test(category)
-          ? coffeeCategories.find((item) => item.slug === "roasted-coffee-beans")
-          : undefined;
+    const typeCategory = getCoffeeCategoryForProduct(
+      `${getRecordText(product, "name", "")} ${product.slug}`,
+      getRecordText(product, "category", ""),
+    );
     return {
       number: String(index + 1).padStart(2, "0"),
       slug: product.slug,
@@ -100,8 +96,7 @@ function CoffeePage() {
       id: product.id,
     };
   });
-  const heroImageUrl = getCmsImageUrl(page.data["heroImage"]) ?? roastImage;
-  const cta = getManagedSection(cms.sections, "coffee-cta");
+  const heroImageUrl = getCmsImageUrl(page.data["heroImage"]) ?? "/images/photos/beans-in-sack.jpg";
   return (
     <main className="site-page inner-page">
       <SiteHeader navigation={cms.navigation} />
@@ -126,12 +121,10 @@ function CoffeePage() {
       </section>
       <section className="coffee-collection" aria-labelledby="coffee-collection-title">
         <div className="coffee-collection-heading">
-          <p className="section-kicker">THE IKAMBA COFFEE COLLECTION</p>
-          <h2 id="coffee-collection-title">Find the format that fits your needs.</h2>
+          <p className="section-kicker">{tx("coffee.a9dc61", "THE IKAMBA COFFEE COLLECTION")}</p>
+          <h2 id="coffee-collection-title">{tx("coffee.a0780f", "Find the format that fits your needs")}</h2>
           <p>
-            From green beans for roasting partners to ground coffee and retail-ready packs, compare
-            the formats, coffee styles and product details.
-          </p>
+            {tx("coffee.9a3a60", "From green beans for roasting partners to ground coffee and retail-ready packs, compare the formats, coffee styles and product details.")}</p>
         </div>
         <div className="coffee-collection-grid">
           {formats.length ? (
@@ -144,32 +137,31 @@ function CoffeePage() {
                   aria-label={`View ${format.title} product details`}
                 >
                   <div className="coffee-collection-image">
-                    <img
+                    <CoffeeMedia
                       src={format.image}
                       alt={format.title}
-                      loading="lazy"
                       style={{ objectPosition: format.imagePosition }}
                     />
                     <span>{format.number}</span>
                   </div>
                   <div className="coffee-collection-copy">
                     <p className="coffee-collection-label">
-                      {format.typeCategory?.title ?? "Retail-Ready Coffee"}
+                      {format.typeCategory?.title ?? tx("coffee.355a6f", "Retail-Ready Coffee")}
                     </p>
                     <h3>{format.title}</h3>
                     {format.description && <p>{format.description}</p>}
                     {format.detail && <small>{format.detail}</small>}
                     <span className="coffee-collection-product-action">
-                      View product details <ArrowRight size={15} />
+                      {tx("coffee.7a4f92", "View product details ")}<ArrowRight size={15} />
                     </span>
                   </div>
                 </Link>
                 {format.typeCategory && (
                   <div className="coffee-collection-types">
-                    <p>Styles in this collection</p>
+                    <p>{tx("coffee.7a9db7", "Styles in this collection")}</p>
                     <ul>
                       {format.typeCategory.types.map((type) => (
-                        <li key={type.name}>{type.name}</li>
+                        <li key={type}>{type}</li>
                       ))}
                     </ul>
                     <Link
@@ -177,7 +169,7 @@ function CoffeePage() {
                       params={{ _splat: `coffee/types/${format.typeCategory.slug}` }}
                       className="coffee-collection-types-link"
                     >
-                      Explore these coffee types <ArrowRight size={15} />
+                      {tx("coffee.a2e971", "Explore these coffee types ")}<ArrowRight size={15} />
                     </Link>
                   </div>
                 )}
@@ -185,35 +177,17 @@ function CoffeePage() {
             ))
           ) : (
             <div className="coffee-empty-state">
-              <h2>Product information is being updated.</h2>
-              <p>Contact the Ikamba team for current availability and specifications.</p>
+              <h2>{tx("coffee.2729b4", "Product information is being updated")}</h2>
+              <p>{tx("coffee.120204", "Contact the Ikamba team for current availability and specifications.")}</p>
               <Link to="/partner-with-us" className="button-primary-new">
-                Talk to Ikamba <ArrowRight size={18} />
+                {tx("coffee.15aa92", "Talk to Ikamba ")}<ArrowRight size={18} />
               </Link>
             </div>
           )}
         </div>
       </section>
       <PageContentSections sections={cms.sections} pageSlug="/coffee" />
-      {cta && (
-        <section className="coffee-cta coffee-page-closing">
-          <img
-            src={getCmsImageUrl(cta.data["imageUrl"]) ?? packageImage}
-            alt={getRecordText(cta, "imageAlt", "Retail-ready Ikamba coffee packages")}
-          />
-          <div>
-            <p className="section-kicker">{getRecordText(cta, "eyebrow", "")}</p>
-            <h2>{getRecordText(cta, "title", "")}</h2>
-            <p>{getRecordText(cta, "body", "")}</p>
-            <a
-              href={getInternalRecordHref(cta, "linkUrl", "/partnerships")}
-              className="button-primary-new"
-            >
-              {getRecordText(cta, "linkText", "Talk with Ikamba")} <ArrowRight size={18} />
-            </a>
-          </div>
-        </section>
-      )}
+      <SiteClosing page="coffee" settings={cms.settings} />
       <SiteFooter navigation={cms.navigation} settingsRecord={cms.settings} />
     </main>
   );

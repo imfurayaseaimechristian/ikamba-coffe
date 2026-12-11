@@ -1,6 +1,8 @@
-export const coffeeCategories = [
+import { textData } from "./site-text";
+export const coffeeCategories = textData("catalog.coffeeCategories", [
   {
     title: "Ground Coffee",
+    slug: "ground-coffee",
     types: [
       "Ground Arabica Coffee",
       "Ground Robusta Coffee",
@@ -10,6 +12,7 @@ export const coffeeCategories = [
   },
   {
     title: "Roasted Coffee Beans",
+    slug: "roasted-coffee-beans",
     types: [
       "Light Roast Coffee",
       "Medium Roast Coffee",
@@ -19,6 +22,7 @@ export const coffeeCategories = [
   },
   {
     title: "Green Coffee Beans",
+    slug: "green-coffee-beans",
     types: [
       "Green Arabica Coffee",
       "Green Robusta Coffee",
@@ -26,9 +30,23 @@ export const coffeeCategories = [
       "Green Specialty Coffee",
     ],
   },
-] as const;
+] as const);
 
-export const serviceLinks = [
+export function getCoffeeCategoryForProduct(name: string, category: string) {
+  const productDetails = `${name} ${category}`.toLowerCase();
+  if (/green|origin/.test(productDetails)) {
+    return coffeeCategories.find((item) => item.slug === "green-coffee-beans");
+  }
+  if (/ground|grind/.test(productDetails)) {
+    return coffeeCategories.find((item) => item.slug === "ground-coffee");
+  }
+  if (/roast|bean/.test(productDetails)) {
+    return coffeeCategories.find((item) => item.slug === "roasted-coffee-beans");
+  }
+  return undefined;
+}
+
+export const serviceLinks = textData("catalog.serviceLinks", [
   {
     slug: "coffee-sourcing",
     title: "Coffee sourcing & trading",
@@ -284,4 +302,4 @@ export const serviceLinks = [
       },
     ],
   },
-] as const;
+] as const);

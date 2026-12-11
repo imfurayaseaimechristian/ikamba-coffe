@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, type CSSProperties } from "react";
 import {
   PageContentSections,
   RouteUnavailable,
@@ -11,11 +11,13 @@ import { CmsBodyContent } from "@/components/CmsBodyContent";
 import { getCmsImageUrl } from "@/lib/cms-media";
 import { getRecordLines, getRecordText } from "@/lib/cms-types";
 import { getPublicCmsData } from "@/lib/cms-server";
-import { serviceLinks } from "@/lib/coffee-catalog";
-import farmImage from "@/assets/ikamba-farm.jpg";
+import { getCoffeeCategoryForProduct, serviceLinks } from "@/lib/coffee-catalog";
+import { coffeeStyleGroups, type CoffeeStyleGroup } from "@/lib/coffee-types";
 import heroImage from "@/assets/ikamba-hero.jpg";
-import packageImage from "@/assets/ikamba-package.jpg";
+import { CoffeeMedia, PACKAGING_FOREST, PACKAGING_GOLD } from "@/components/CoffeeMedia";
 import roastImage from "@/assets/ikamba-roast.jpg";
+import { applySiteText, tx } from "@/lib/site-text";
+import { SiteClosing } from "@/components/SiteClosing";
 
 export const Route = createFileRoute("/$")({
   loader: () => getPublicCmsData(),
@@ -58,18 +60,34 @@ export const Route = createFileRoute("/$")({
 
 function CmsPage() {
   const cms = Route.useLoaderData();
+  applySiteText(cms.settings);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const page = cms.pages.find((record) => `/${record.slug.replace(/^\/+|\/+$/g, "")}` === pathname);
   const service = pathname.startsWith("/services/")
     ? serviceLinks.find((record) => pathname === `/services/${record.slug}`)
     : undefined;
+  const typeSlug = pathname.startsWith("/coffee/types/")
+    ? pathname.slice("/coffee/types/".length).replace(/\/+$/, "")
+    : "";
   const product = pathname.startsWith("/coffee/")
-    ? cms.products.find(
-        (record) =>
-          pathname === `/coffee/${record.slug}` ||
-          pathname === `/coffee/${encodeURIComponent(record.slug)}`,
+    ? cms.products.find((record) =>
+        typeSlug
+          ? getCoffeeCategoryForProduct(
+              getRecordText(record, "name", record.slug),
+              getRecordText(record, "category", ""),
+            )?.slug === typeSlug
+          : pathname === `/coffee/${record.slug}` ||
+            pathname === `/coffee/${encodeURIComponent(record.slug)}`,
       )
     : undefined;
+  useEffect(() => {
+    if (!typeSlug && window.location.hash !== "#coffee-styles") return;
+    const timer = window.setTimeout(
+      () => document.getElementById("coffee-styles")?.scrollIntoView({ behavior: "smooth" }),
+      350,
+    );
+    return () => window.clearTimeout(timer);
+  }, [typeSlug, pathname]);
   const articleSlug = pathname.startsWith("/journal/") ? pathname.slice("/journal/".length) : "";
   const article = cms.articles.find((record) => record.slug === articleSlug);
   const entry = page ?? article ?? product;
@@ -93,9 +111,9 @@ function CmsPage() {
     const category = getRecordText(product, "category", "Ikamba coffee");
     const productName = getRecordText(product, "name", product.slug);
     const fallbackImage = /green|origin/i.test(category)
-      ? farmImage
+      ? "/images/coffee/rwanda-coffee-hills.jpg"
       : /retail|pack/i.test(category)
-        ? packageImage
+        ? PACKAGING_GOLD
         : /ground/i.test(category)
           ? heroImage
           : roastImage;
@@ -107,6 +125,8 @@ function CmsPage() {
         : /ground/i.test(category)
           ? "center 68%"
           : "center";
+    const styleCategory = getCoffeeCategoryForProduct(productName, category);
+    const styleGroup = styleCategory ? coffeeStyleGroups[styleCategory.slug] : undefined;
     const storyFallback =
       "Contact the Ikamba team for current origin, processing and product information.";
     const detailsFallback =
@@ -116,18 +136,18 @@ function CmsPage() {
         <SiteHeader navigation={cms.navigation} />
         <section className="coffee-detail-hero">
           <div className="coffee-detail-photo">
-            <img
+            <CoffeeMedia
               src={productImage}
               alt={`${productName} from Ikamba Coffee`}
               style={{ objectPosition: imagePosition }}
+              loading="eager"
             />
             <span>{category}</span>
           </div>
           <div className="coffee-detail-heading">
             <a className="coffee-back-link" href="/coffee">
-              <ArrowLeft size={15} /> All coffee
-            </a>
-            <p className="section-kicker">IKAMBA COFFEE · {category}</p>
+              <ArrowLeft size={15} /> {tx("detail.b14047", " All coffee")}</a>
+            <p className="section-kicker">{tx("detail.7518e3", "IKAMBA COFFEE · ")}{category}</p>
             <h1>{productName}</h1>
             <p className="coffee-detail-intro">
               {getRecordText(product, "description", "A considered coffee from Ikamba.")}
@@ -136,18 +156,17 @@ function CmsPage() {
               {getRecordText(product, "format", "Made with care at origin")}
             </span>
             <a href="/partnerships" className="button-primary-new">
-              Enquire about this coffee <ArrowRight size={17} />
+              {tx("detail.f8fe48", "Enquire about this coffee ")}<ArrowRight size={17} />
             </a>
           </div>
         </section>
+        {styleGroup && <CoffeeStylesSection group={styleGroup} />}
         <section className="coffee-detail-story">
           <div>
-            <span className="section-kicker">THE IKAMBA APPROACH</span>
+            <span className="section-kicker">{tx("detail.57d411", "THE IKAMBA APPROACH")}</span>
             <h2>
-              Rooted in origin.
-              <br />
-              Made to be shared.
-            </h2>
+              {tx("detail.550d17", "Rooted in origin")}<br />
+              {tx("detail.facf33", "Made to be shared")}</h2>
           </div>
           <div>
             <p>{getRecordText(product, "story", storyFallback)}</p>
@@ -155,22 +174,23 @@ function CmsPage() {
               {getRecordText(product, "details", detailsFallback)}
             </p>
             <a href="/partnerships" className="coffee-detail-text-link">
-              Start a conversation <ArrowRight size={16} />
+              {tx("detail.a062f8", "Start a conversation ")}<ArrowRight size={16} />
             </a>
           </div>
         </section>
+        <SiteClosing page="product" settings={cms.settings} />
         <SiteFooter navigation={cms.navigation} settingsRecord={cms.settings} />
       </main>
     );
   }
   if (service) {
     const serviceImages = {
-      "coffee-sourcing": farmImage,
+      "coffee-sourcing": "/images/coffee/rwanda-coffee-hills.jpg",
       "roasting-grinding": roastImage,
-      "packaging-branding": packageImage,
+      "packaging-branding": PACKAGING_FOREST,
       "marketing-promotion": heroImage,
-      "wholesale-supply": packageImage,
-      "export-support": farmImage,
+      "wholesale-supply": PACKAGING_GOLD,
+      "export-support": "/images/coffee/rwanda-coffee-hills.jpg",
     };
     const serviceIndex = serviceLinks.findIndex((item) => item.slug === service.slug) + 1;
     return (
@@ -179,25 +199,26 @@ function CmsPage() {
         <section className="service-detail-hero">
           <div className="service-detail-hero-copy">
             <p className="section-kicker">
-              IKAMBA SERVICES · {String(serviceIndex).padStart(2, "0")}
+              {tx("detail.012e01", "IKAMBA SERVICES · ")}{String(serviceIndex).padStart(2, "0")}
             </p>
             <h1>{service.title}</h1>
             <p className="service-detail-lead">{service.intro}</p>
             <Link to="/partner-with-us" className="button-primary-new">
-              Discuss this service <ArrowRight size={17} aria-hidden="true" />
+              {tx("detail.f22b83", "Discuss this service ")}<ArrowRight size={17} aria-hidden="true" />
             </Link>
           </div>
           <figure className="service-detail-visual">
-            <img
+            <CoffeeMedia
               src={serviceImages[service.slug]}
               alt="Rwandan coffee prepared with care at origin"
+              loading="eager"
             />
-            <figcaption>From Rwanda, with care</figcaption>
+            <figcaption>{tx("detail.f422f1", "From Rwanda, with care")}</figcaption>
           </figure>
         </section>
         <section className="service-detail-overview">
           <div>
-            <p className="section-kicker">A considered approach</p>
+            <p className="section-kicker">{tx("detail.f6cd17", "A considered approach")}</p>
             <h2>{service.overviewTitle}</h2>
           </div>
           <div className="service-detail-overview-copy">
@@ -211,8 +232,8 @@ function CmsPage() {
         </section>
         <section className="service-detail-inclusions">
           <div className="service-detail-section-heading">
-              <p className="section-kicker">SERVICE DETAILS</p>
-              <h2>What we can explore together.</h2>
+              <p className="section-kicker">{tx("detail.f8f823", "SERVICE DETAILS")}</p>
+              <h2>{tx("detail.31182e", "What we can explore together")}</h2>
           </div>
           <div className="service-detail-highlights">
               {service.highlights.map((highlight, index) => (
@@ -226,8 +247,8 @@ function CmsPage() {
         </section>
         <section className="service-detail-approach">
           <div className="service-detail-section-heading">
-            <p className="section-kicker">How we work together</p>
-            <h2>Clear steps, shaped around your needs.</h2>
+            <p className="section-kicker">{tx("detail.388e52", "How we work together")}</p>
+            <h2>{tx("detail.803490", "Clear steps, shaped around your needs")}</h2>
           </div>
           <div className="service-detail-steps">
             {service.approach.map((step, index) => (
@@ -241,8 +262,8 @@ function CmsPage() {
         </section>
         <section className="service-detail-audience">
           <div>
-            <p className="section-kicker">Who this can support</p>
-            <h2>A good fit for your next step.</h2>
+            <p className="section-kicker">{tx("detail.07ba1b", "Who this can support")}</p>
+            <h2>{tx("detail.b157cd", "A good fit for your next step")}</h2>
             <p>{service.audience}</p>
           </div>
           <ul>
@@ -251,19 +272,7 @@ function CmsPage() {
             ))}
           </ul>
         </section>
-        <section className="service-detail-cta">
-          <div>
-            <p className="section-kicker">Start with a conversation</p>
-            <h2>Let’s explore what fits your market.</h2>
-            <p>
-              Share your requirements with Ikamba. Current availability, specifications and timing
-              can be confirmed directly for your enquiry.
-            </p>
-          </div>
-          <Link to="/partner-with-us" className="button-primary-new">
-            Contact Ikamba <ArrowRight size={17} aria-hidden="true" />
-          </Link>
-        </section>
+        <SiteClosing page="service" settings={cms.settings} />
         <SiteFooter navigation={cms.navigation} settingsRecord={cms.settings} />
       </main>
     );
@@ -313,7 +322,87 @@ function CmsPage() {
         <CmsBodyContent value={body} variant={article ? "article" : "section"} />
       </article>
       <PageContentSections sections={cms.sections} pageSlug={pathname} />
+      <SiteClosing page="article" settings={cms.settings} />
       <SiteFooter navigation={cms.navigation} settingsRecord={cms.settings} />
     </main>
+  );
+}
+
+function StyleMeter({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="coffee-style-meter">
+      <span>{label}</span>
+      <span className="coffee-style-meter-dots" aria-label={`${label}: ${value} out of 5`}>
+        {[1, 2, 3, 4, 5].map((dot) => (
+          <i key={dot} className={dot <= value ? "is-on" : undefined} />
+        ))}
+      </span>
+    </div>
+  );
+}
+
+function CoffeeStylesSection({ group }: { group: CoffeeStyleGroup }) {
+  return (
+    <section className="coffee-styles" id="coffee-styles" aria-labelledby="coffee-styles-title">
+      <div className="coffee-styles-heading">
+        <p className="section-kicker">{group.kicker}</p>
+        <h2 id="coffee-styles-title">{group.title}</h2>
+        <p>{group.intro}</p>
+      </div>
+      <ol className="coffee-styles-grid">
+        {group.styles.map((style, index) => (
+          <li
+            className="coffee-style-card"
+            key={style.name}
+            style={
+              {
+                "--style-a": style.tone[0],
+                "--style-b": style.tone[1],
+              } as CSSProperties
+            }
+          >
+            <div className="coffee-style-swatch" aria-hidden="true">
+              <span className="coffee-style-num">{String(index + 1).padStart(2, "0")}</span>
+              <span className="coffee-style-bean" />
+              <span className="coffee-style-bean" />
+              <span className="coffee-style-bean" />
+            </div>
+            <div className="coffee-style-body">
+              <h3>{style.name}</h3>
+              <p className="coffee-style-tagline">{style.tagline}</p>
+              <p className="coffee-style-text">{style.description}</p>
+              <ul className="coffee-style-notes" aria-label="Flavour notes">
+                {style.notes.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+              <div className="coffee-style-meters">
+                <StyleMeter label={group.meterLabels[0]} value={style.body} />
+                <StyleMeter label={group.meterLabels[1]} value={style.acidity} />
+                <StyleMeter label={group.meterLabels[2]} value={style.intensity} />
+              </div>
+              <p className="coffee-style-best">
+                <span>{tx("detail.6d7ae8", "Best for")}</span>
+                {style.bestFor}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className="coffee-styles-guide">
+        <p className="section-kicker">{tx("detail.79fc37", "Good to know")}</p>
+        <ol>
+          {group.guide.map((tip, index) => (
+            <li key={tip.title}>
+              <span>{String(index + 1).padStart(2, "0")}</span>
+              <h3>{tip.title}</h3>
+              <p>{tip.body}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="coffee-styles-note">
+          {tx("detail.7b80be", "Availability, origin and specifications for each style are confirmed directly with the Ikamba team for your enquiry.")}</p>
+      </div>
+    </section>
   );
 }

@@ -3,6 +3,8 @@ import { PartnershipInquiry } from "@/components/PartnershipInquiry";
 import { PageContentSections, SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { getPublicCmsData } from "@/lib/cms-server";
 import { getManagedSection, getRecordText } from "@/lib/cms-types";
+import { applySiteText } from "@/lib/site-text";
+import { SiteClosing } from "@/components/SiteClosing";
 
 export const Route = createFileRoute("/partner-with-us")({
   loader: () => getPublicCmsData(),
@@ -24,6 +26,7 @@ export const Route = createFileRoute("/partner-with-us")({
 
 function PartnerWithUsPage() {
   const cms = Route.useLoaderData();
+  applySiteText(cms.settings);
   const contactEmail = getRecordText(
     cms.settings ?? undefined,
     "contactEmail",
@@ -64,6 +67,7 @@ function PartnerWithUsPage() {
         />
       )}
       <PageContentSections sections={cms.sections} pageSlug="/partner-with-us" />
+      <SiteClosing page="partnerWithUs" settings={cms.settings} />
       <SiteFooter navigation={cms.navigation} settingsRecord={cms.settings} />
     </main>
   );

@@ -1,6 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, CircleUserRound } from "lucide-react";
-import { useState } from "react";
+import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
+import { ArrowRight, UserRound } from "lucide-react";
+import { useEffect, useState, type CSSProperties } from "react";
 
 import {
   PageContentSections,
@@ -10,13 +10,15 @@ import {
 } from "@/components/SiteChrome";
 import { getCmsImageUrl } from "@/lib/cms-media";
 import {
-  getInternalRecordHref,
   getManagedSection,
   getManagedSectionGroup,
   getRecordLines,
   getRecordText,
+  type CmsRecord,
 } from "@/lib/cms-types";
 import { getPublicCmsData } from "@/lib/cms-server";
+import { applySiteText, textData, tx } from "@/lib/site-text";
+import { SiteClosing } from "@/components/SiteClosing";
 
 export const Route = createFileRoute("/about")({
   loader: () => getPublicCmsData(),
@@ -39,52 +41,111 @@ export const Route = createFileRoute("/about")({
   component: AboutPage,
 });
 
-const aboutTabs = [
-  { id: "story", label: "Our story", description: "How Ikamba began in Rwanda." },
-  { id: "team", label: "Our team", description: "The people behind the coffee." },
-  { id: "values", label: "Core values", description: "What guides the way we work." },
-] as const;
+function TeamMemberCard({ record, variant }: { record: CmsRecord; variant: "lead" | "member" }) {
+  const name = getRecordText(record, "name", "").trim();
+  const title = getRecordText(record, "title", "Team member");
+  const bio = getRecordText(record, "bio", "");
+  const photo = getCmsImageUrl(record.data["image"]);
+  return (
+    <div className={`org-card org-card-${variant}${photo ? "" : " is-awaiting-photo"}`}>
+      <div className="org-card-photo">
+        {photo ? (
+          <img src={photo} alt={name ? `Portrait of ${name}` : title} loading="lazy" />
+        ) : (
+          <UserRound aria-hidden="true" strokeWidth={1.25} />
+        )}
+      </div>
+      <div className="org-card-copy">
+        <h4 className={name ? undefined : "is-pending"}>
+          {name || tx("about.5925f0", "Name coming soon")}
+        </h4>
+        <p>{title}</p>
+        {bio && <span>{bio}</span>}
+      </div>
+    </div>
+  );
+}
 
-type AboutTab = (typeof aboutTabs)[number]["id"];
+/** Save the founder portrait at public/images/team/founder-ceo.jpg, or upload one in the admin. */
+const FOUNDER_PHOTO_FILE = "/images/team/founder-ceo.jpg";
 
-type TeamMember = {
-  name: string;
-  role: string;
-  description: string;
-  initials: string;
-  isFounder: boolean;
-};
+function getInitials(name: string) {
+  return name
+    .replace(/^(Engineer|Eng\.|Dr\.|Mr\.|Mrs\.|Ms\.)\s+/i, "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join("");
+}
 
 function AboutPage() {
   const cms = Route.useLoaderData();
-  const [activeTab, setActiveTab] = useState<AboutTab>("story");
+  applySiteText(cms.settings);
+  // The founder portrait is shown only once it has loaded; until then the monogram stays.
+  const [founderPhotoReady, setFounderPhotoReady] = useState<string | null>(null);
+  const founderPhotoSource =
+    getCmsImageUrl(
+      cms.sections.find((section) => section.slug === "about-team")?.data["founderImage"],
+    ) ?? FOUNDER_PHOTO_FILE;
+  useEffect(() => {
+    const probe = new Image();
+    probe.onload = () => setFounderPhotoReady(founderPhotoSource);
+    probe.onerror = () => setFounderPhotoReady(null);
+    probe.src = founderPhotoSource;
+  }, [founderPhotoSource]);
+  const setFounderPhotoFailed = (_failed: boolean) => setFounderPhotoReady(null);
+  // Arriving from the About dropdown (e.g. /about#values): scroll to that section once the
+  // page has rendered, and again after images above it have had time to settle the layout.
+  const hash = useRouterState({ select: (state) => state.location.hash });
+  useEffect(() => {
+    if (!hash) return;
+    const scroll = () =>
+      document.getElementById(hash)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const frame = requestAnimationFrame(scroll);
+    const timer = window.setTimeout(scroll, 500);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [hash]);
   const page = cms.pages.find((item) => item.slug === "/about");
   if (!page) return <RouteUnavailable navigation={cms.navigation} settingsRecord={cms.settings} />;
 
   const titleLines = getRecordLines(page, "heroTitle", "A story from Rwanda.\nMade to be shared.");
   const heroImage =
-    getCmsImageUrl(page.data["heroImage"]) ?? "/images/coffee/coffee-cherries-hands.jpg";
+    getCmsImageUrl(page.data["heroImage"]) ?? "/images/about/coffee-sorting-team.jpg";
   const principles = getManagedSectionGroup(cms.sections, "/about", "about-principles");
   const team = getManagedSection(cms.sections, "about-team");
-  const invitation = getManagedSection(cms.sections, "about-invitation");
-  const invitationImage = invitation ? getCmsImageUrl(invitation.data["imageUrl"]) : undefined;
-  const teamImage =
-    getCmsImageUrl(team?.data["imageUrl"]) ?? "/images/about/coffee-sorting-team.jpg";
+  const teamImage = getCmsImageUrl(team?.data["imageUrl"]) ?? "/images/about/our-team.jpg";
   const storySections = cms.sections.filter(
     (section) =>
       section.slug === "about-why-origin" ||
       section.slug === "about-people-and-care" ||
       section.slug === "about-made-to-be-shared",
   );
-  const teamMembers: TeamMember[] = [
-    {
-      name: getRecordText(team, "founderName", "Ikamba Coffee founder"),
-      role: getRecordText(team, "founderTitle", "Founder"),
-      description: getRecordText(team, "founderBody", "Founded Ikamba Coffee Ltd in 2024."),
-      initials: "HC",
-      isFounder: true,
-    },
-  ];
+  const founderName = getRecordText(team, "founderName", "Ikamba Coffee founder");
+  const founderPhoto = getCmsImageUrl(team?.data["founderImage"]) ?? FOUNDER_PHOTO_FILE;
+  const founderImage = founderPhotoReady === founderPhoto ? founderPhoto : undefined;
+  const teamMembers = getManagedSectionGroup(cms.sections, "/about", "about-team-members");
+  const departmentOf = (record: CmsRecord) =>
+    getRecordText(record, "department", "").trim().toLowerCase();
+  const teamBranches = teamMembers
+    .filter((member) => getRecordText(member, "tier", "member") === "lead")
+    .map((lead) => ({
+      lead,
+      department: getRecordText(lead, "department", "Team"),
+      members: teamMembers.filter(
+        (member) =>
+          getRecordText(member, "tier", "member") !== "lead" &&
+          departmentOf(member) === departmentOf(lead),
+      ),
+    }));
+  const unassignedMembers = teamMembers.filter(
+    (member) =>
+      getRecordText(member, "tier", "member") !== "lead" &&
+      !teamBranches.some((branch) => departmentOf(branch.lead) === departmentOf(member)),
+  );
 
   return (
     <main className="site-page inner-page about-page">
@@ -103,179 +164,194 @@ function AboutPage() {
           </h1>
           <p>{getRecordText(page, "heroIntro", "")}</p>
           <Link to="/company-profile" className="button-primary-new">
-            Read company profile <ArrowRight size={17} aria-hidden="true" />
+            {tx("about.d5eb02", "Read company profile ")}
+            <ArrowRight size={17} aria-hidden="true" />
           </Link>
         </div>
         <figure className="about-hero-photo">
           <img
             src={heroImage}
-            alt="Freshly picked coffee cherries held carefully at harvest"
+            alt="A farmer's hand picking ripe red coffee cherries from the branch"
             fetchPriority="high"
           />
-          <figcaption>FROM RWANDA, WITH CARE</figcaption>
+          <figcaption>{tx("about.42ce92", "FROM RWANDA, WITH CARE")}</figcaption>
         </figure>
       </section>
 
-      <nav className="about-section-nav" role="tablist" aria-label="About Ikamba sections">
-        {aboutTabs.map((tab) => (
-          <button
-            type="button"
-            role="tab"
-            id={`about-tab-${tab.id}`}
-            aria-selected={activeTab === tab.id}
-            aria-controls={`about-panel-${tab.id}`}
-            tabIndex={activeTab === tab.id ? 0 : -1}
-            data-about-tab={tab.id}
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            onKeyDown={(event) => {
-              const index = aboutTabs.findIndex((item) => item.id === tab.id);
-              let nextIndex = index;
-              if (event.key === "ArrowRight") nextIndex = (index + 1) % aboutTabs.length;
-              else if (event.key === "ArrowLeft")
-                nextIndex = (index - 1 + aboutTabs.length) % aboutTabs.length;
-              else if (event.key === "Home") nextIndex = 0;
-              else if (event.key === "End") nextIndex = aboutTabs.length - 1;
-              else return;
+      <div id="story" className="about-story-content about-anchor">
+        <PageContentSections sections={storySections} pageSlug="/about" />
+      </div>
 
-              event.preventDefault();
-              const nextTab = aboutTabs[nextIndex]!;
-              setActiveTab(nextTab.id);
-              event.currentTarget.parentElement
-                ?.querySelector<HTMLButtonElement>(`[data-about-tab="${nextTab.id}"]`)
-                ?.focus();
-            }}
-          >
-            <strong>{tab.label}</strong>
-            <small>{tab.description}</small>
-            <ArrowRight size={17} aria-hidden="true" />
-          </button>
-        ))}
-      </nav>
+      <div id="team" className="about-team-view about-anchor">
+        <section className="team-intro" aria-labelledby="about-team-title">
+          <div className="team-intro-copy">
+            <p className="section-kicker">{getRecordText(team, "eyebrow", "Our Team")}</p>
+            <h2 id="about-team-title">
+              {getRecordText(team, "title", "People who carry the work forward.")}
+            </h2>
+            <p>
+              {getRecordText(team, "body", "A team connected by a shared care for Rwandan coffee.")}
+            </p>
+          </div>
+          <figure className="team-intro-visual">
+            <img
+              src={teamImage}
+              alt={getRecordText(team, "imageAlt", "The Ikamba Coffee team together")}
+              loading="lazy"
+            />
+            <figcaption>
+              <span>{tx("about.e4bf98", "People · Place · Coffee")}</span>
+              <strong>{tx("about.aede26", "Many hands, one cup")}</strong>
+            </figcaption>
+          </figure>
+        </section>
 
-      <div
-        className="about-tab-panel"
-        role="tabpanel"
-        id={`about-panel-${activeTab}`}
-        aria-labelledby={`about-tab-${activeTab}`}
-        tabIndex={0}
-      >
-        <>
-          {activeTab === "story" && (
-            <div className="about-story-content">
-              <PageContentSections sections={storySections} pageSlug="/about" />
-              {invitation && invitation.status === "published" && (
-                <section
-                  className={`about-invitation${invitationImage ? "" : " about-invitation-no-image"}`}
-                  aria-labelledby="about-invitation-title"
-                >
-                  {invitationImage && (
-                    <figure className="about-invitation-visual">
-                      <img
-                        src={invitationImage}
-                        alt={getRecordText(
-                          invitation,
-                          "imageAlt",
-                          "Leaf linework artwork inspired by Ikamba Coffee",
-                        )}
-                        loading="lazy"
-                      />
-                    </figure>
+        <section className="team-founder" aria-labelledby="team-founder-name">
+          <div className="team-founder-portrait">
+            {founderImage ? (
+              <img
+                src={founderImage}
+                alt={`Portrait of ${founderName}`}
+                loading="lazy"
+                onError={() => setFounderPhotoFailed(true)}
+              />
+            ) : (
+              <div className="team-founder-monogram" aria-hidden="true">
+                <span>{getInitials(founderName)}</span>
+                <small>{tx("about.f0a7c1", "Founder portrait")}</small>
+              </div>
+            )}
+            <span className="team-founder-badge">{tx("about.3bdee6", "Est. 2024")}</span>
+          </div>
+          <div className="team-founder-copy">
+            <p className="section-kicker">
+              {getRecordText(team, "founderTitle", "Founder")}{" "}
+              {tx("about.cc7381", " · Ikamba Coffee Ltd")}
+            </p>
+            <h3 id="team-founder-name">{founderName}</h3>
+            <blockquote>
+              {getRecordText(team, "founderBody", "Founded Ikamba Coffee Ltd in 2024.")}
+            </blockquote>
+            <dl className="team-founder-facts">
+              <div>
+                <dt>{tx("about.7cfbb4", "Founded")}</dt>
+                <dd>2024</dd>
+              </div>
+              <div>
+                <dt>{tx("about.64dd60", "Background")}</dt>
+                <dd>{tx("about.7f2810", "Agricultural Engineering")}</dd>
+              </div>
+              <div>
+                <dt>{tx("about.4d78ec", "Roots")}</dt>
+                <dd>{tx("about.0e4266", "Western Province, Rwanda")}</dd>
+              </div>
+            </dl>
+          </div>
+        </section>
+
+        {teamBranches.length > 0 && (
+          <section className="team-org" aria-labelledby="team-org-title">
+            <div className="team-org-heading">
+              <p className="section-kicker">{tx("about.15fd1d", "Our structure")}</p>
+              <h3 id="team-org-title">
+                {tx("about.78cea7", "One team, ")}
+                <em>{tx("about.56d217", "from origin to market")}</em>
+              </h3>
+              <p>
+                {tx(
+                  "about.833ff1",
+                  "Every role connects back to one promise: Rwandan coffee, handled with care at each step.",
+                )}
+              </p>
+              <ul className="team-org-stats" aria-label="Team at a glance">
+                <li>
+                  <strong>{teamMembers.length + 1}</strong> {tx("about.ee0183", " people")}
+                </li>
+                <li>
+                  <strong>{teamBranches.length}</strong> {tx("about.060139", " departments")}
+                </li>
+                <li>
+                  <strong>1</strong> {tx("about.132ca0", " shared standard")}
+                </li>
+              </ul>
+            </div>
+
+            <div className="team-org-chart">
+              <div className="org-root">
+                <div className="org-root-photo">
+                  {founderImage ? (
+                    <img
+                      src={founderImage}
+                      alt={`Portrait of ${founderName}`}
+                      loading="lazy"
+                      onError={() => setFounderPhotoFailed(true)}
+                    />
+                  ) : (
+                    <span aria-hidden="true">{getInitials(founderName)}</span>
                   )}
-                  <div className="about-invitation-copy">
-                    <p className="section-kicker">{getRecordText(invitation, "eyebrow", "")}</p>
-                    <h2 id="about-invitation-title">{getRecordText(invitation, "title", "")}</h2>
-                    <p>{getRecordText(invitation, "body", "")}</p>
-                    <a
-                      href={getInternalRecordHref(invitation, "linkUrl", "/partnerships")}
-                      className="button-light-new"
-                    >
-                      {getRecordText(invitation, "linkText", "Explore partnerships")}{" "}
-                      <ArrowRight size={17} />
-                    </a>
-                  </div>
-                </section>
+                </div>
+                <div className="org-root-copy">
+                  <span>{getRecordText(team, "founderTitle", "Founder & CEO")}</span>
+                  <strong>{founderName}</strong>
+                </div>
+              </div>
+
+              <ol
+                className="org-branches"
+                style={{ "--branches": teamBranches.length } as CSSProperties}
+              >
+                {teamBranches.map((branch, branchIndex) => (
+                  <li className="org-branch" key={branch.lead.id}>
+                    <p className="org-branch-label">
+                      <span>{String(branchIndex + 1).padStart(2, "0")}</span>
+                      {branch.department}
+                    </p>
+                    <TeamMemberCard record={branch.lead} variant="lead" />
+                    {branch.members.length > 0 && (
+                      <ul className="org-members">
+                        {branch.members.map((member) => (
+                          <li key={member.id}>
+                            <TeamMemberCard record={member} variant="member" />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ol>
+
+              {unassignedMembers.length > 0 && (
+                <ul className="org-members org-members-extra">
+                  {unassignedMembers.map((member) => (
+                    <li key={member.id}>
+                      <TeamMemberCard record={member} variant="member" />
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
-          )}
-
-          {activeTab === "team" && (
-            <div className="about-team-view">
-              <section className="about-team-hero" aria-labelledby="about-team-title">
-                <img
-                  src={teamImage}
-                  alt={getRecordText(
-                    team,
-                    "imageAlt",
-                    "Coffee workers sorting cherries together at harvest",
-                  )}
-                  fetchPriority="high"
-                />
-                <div className="about-team-hero-copy">
-                  <p>PEOPLE · PLACE · COFFEE</p>
-                  <h2 id="about-team-title">The people behind Ikamba.</h2>
-                </div>
-              </section>
-              <div className="about-team-summary">
-                <p className="section-kicker">{getRecordText(team, "eyebrow", "OUR TEAM")}</p>
-                <h3>{getRecordText(team, "title", "People who carry the work forward.")}</h3>
-                <p>
-                  {getRecordText(
-                    team,
-                    "body",
-                    "A team connected by a shared care for Rwandan coffee.",
-                  )}
-                </p>
-              </div>
-              <section className="about-team-roster" aria-labelledby="about-team-roster-title">
-                <div className="about-team-roster-heading">
-                  <p className="section-kicker">MEET THE PEOPLE</p>
-                  <h3 id="about-team-roster-title">The Ikamba team</h3>
-                </div>
-                <div className="about-team-chain">
-                  {Array.from({ length: Math.ceil(teamMembers.length / 3) }, (_, groupIndex) => {
-                    const groupMembers = teamMembers.slice(groupIndex * 3, groupIndex * 3 + 3);
-                    return (
-                      <div className="about-team-chain-group" key={groupIndex}>
-                        {groupMembers.map((member, memberIndex) => (
-                          <article
-                            className={`about-team-member${memberIndex === 0 ? " is-featured" : ""}`}
-                            key={member.name}
-                          >
-                            <div className="about-team-avatar" aria-hidden="true">
-                              {member.initials || <CircleUserRound size={32} strokeWidth={1.2} />}
-                              <span>{member.isFounder ? "FOUNDER" : "ADD PHOTO"}</span>
-                            </div>
-                            <h4>{member.name}</h4>
-                            <p className="about-team-member-role">{member.role}</p>
-                            <p className="about-team-member-description">{member.description}</p>
-                          </article>
-                        ))}
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            </div>
-          )}
-
-          {activeTab === "values" && (
-            <section className="about-principles" aria-labelledby="about-principles-title">
-              <div className="about-principles-heading">
-                <p className="section-kicker">Our Core Values</p>
-                <h2 id="about-principles-title">What guides the work.</h2>
-              </div>
-              {principles.map((principle) => (
-                <article className="about-principle-card" key={principle.id}>
-                  <span>{getRecordText(principle, "number", "")}</span>
-                  <h3>{getRecordText(principle, "title", "")}</h3>
-                  <p>{getRecordText(principle, "body", "")}</p>
-                </article>
-              ))}
-            </section>
-          )}
-        </>
+          </section>
+        )}
       </div>
+
+      <section
+        id="values"
+        className="about-principles about-anchor"
+        aria-labelledby="about-principles-title"
+      >
+        <div className="about-principles-heading">
+          <p className="section-kicker">{tx("about.4d7262", "Our Core Values")}</p>
+          <h2 id="about-principles-title">{tx("about.ab3a84", "What guides the work")}</h2>
+        </div>
+        {principles.map((principle) => (
+          <article className="about-principle-card" key={principle.id}>
+            <span>{getRecordText(principle, "number", "")}</span>
+            <h3>{getRecordText(principle, "title", "")}</h3>
+            <p>{getRecordText(principle, "body", "")}</p>
+          </article>
+        ))}
+      </section>
+      <SiteClosing page="about" settings={cms.settings} />
       <SiteFooter navigation={cms.navigation} settingsRecord={cms.settings} />
     </main>
   );

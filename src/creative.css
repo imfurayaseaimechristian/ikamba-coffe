@@ -1,0 +1,924 @@
+/* ==================================================================
+   Creative pass — loaded after redesign.css.
+   Keeps the "not AI-made" rules (no eyebrow labels, pills, gradients
+   or italics) and adds character through composition, photo framing,
+   the Ikamba botanical motif and calm motion instead.
+   ================================================================== */
+
+/* ------------------------------------------------------------------
+   1. Story sections with a photo (used on every page)
+   ------------------------------------------------------------------ */
+
+/* The photo sits on a flat offset block of colour, like a print on a mat */
+html body .site-page .cms-public-section:is(.cms-layout-reverse, .cms-layout-editorial) > figure {
+  box-shadow: 26px 26px 0 0 var(--ik-stone) !important;
+}
+html body .site-page .cms-public-section.cms-layout-split > figure {
+  box-shadow: -26px 26px 0 0 var(--ik-stone) !important;
+}
+html body .site-page .cms-public-section:not(.cms-layout-feature):not(.cms-layout-panel):nth-of-type(even)
+  > figure {
+  box-shadow: 26px 26px 0 0 #ece2c4 !important;
+}
+html body .site-page .cms-public-section.cms-layout-split:nth-of-type(even) > figure {
+  box-shadow: -26px 26px 0 0 #ece2c4 !important;
+}
+html body .site-page .cms-public-section.cms-layout-split > figure {
+  border-radius: var(--ik-radius) !important;
+  aspect-ratio: 5 / 4.6;
+}
+
+/* Never let a tall phone photo stretch a section */
+html body .site-page .cms-public-section:not(.cms-layout-feature) > figure {
+  max-height: 640px;
+  overflow: hidden;
+}
+
+/* Slow, quiet zoom on hover */
+html body .site-page .cms-public-section > figure img {
+  transition: transform 1.4s var(--ik-ease-out) !important;
+}
+html body .site-page .cms-public-section:not(.cms-layout-feature):hover > figure img {
+  transform: scale(1.045);
+}
+
+/* First paragraph reads as a lede */
+html body .site-page .cms-public-section > div > :is(p, div > p):first-of-type:not(.section-kicker) {
+  font-size: clamp(17px, 1.35vw, 19px) !important;
+  line-height: 1.65 !important;
+}
+html body .site-page .cms-public-section:not(.cms-layout-feature):not(.cms-layout-panel)
+  > div
+  > :is(p, div > p):first-of-type:not(.section-kicker) {
+  color: var(--ik-ink) !important;
+}
+
+/* ------------------------------------------------------------------
+   2. Dark "panel" sections: the photo bleeds to the edge of the page
+   ------------------------------------------------------------------ */
+@media (min-width: 861px) {
+  html body .site-page .cms-public-section.cms-layout-panel {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    min-height: clamp(520px, 70vh, 680px);
+    padding: 0 !important;
+  }
+  html body .site-page .cms-public-section.cms-layout-panel > figure {
+    order: 2 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 520px;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: hidden;
+  }
+  html body .site-page .cms-public-section.cms-layout-panel > div {
+    align-self: center;
+    max-width: none !important;
+    padding: clamp(64px, 8vw, 120px) clamp(36px, 5vw, 88px) clamp(64px, 8vw, 120px)
+      var(--ik-gutter) !important;
+  }
+  html body .site-page .cms-public-section.cms-layout-panel > div > * {
+    max-width: 540px;
+  }
+}
+/* ------------------------------------------------------------------
+   3. Full-bleed "feature" sections: slow drift on the photo
+   ------------------------------------------------------------------ */
+@keyframes ik-drift {
+  from {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.1) translate3d(-1.5%, -1%, 0);
+  }
+}
+html body .site-page .cms-public-section.cms-layout-feature > figure {
+  overflow: hidden;
+}
+html body .site-page .cms-public-section.cms-layout-feature > figure img {
+  animation: ik-drift 24s ease-in-out infinite alternate;
+}
+
+/* ------------------------------------------------------------------
+   4. Journey → the roastery: a real Ikamba roaster, and the roast scale
+   ------------------------------------------------------------------ */
+html body .site-page > section.journey-precision-feature:not(#ik-x) {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: clamp(48px, 7vw, 112px);
+  min-height: 0;
+  margin: 0 !important;
+  padding: clamp(72px, 9vw, 128px) var(--ik-gutter) !important;
+  background: var(--ik-forest-deep) !important;
+  color: var(--ik-cream);
+}
+html body .site-page .journey-roastery-photo:not(#ik-x) {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  justify-self: center;
+  margin: 0;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 220px 220px var(--ik-radius) var(--ik-radius) !important;
+  box-shadow: -24px 24px 0 0 var(--ik-gold-strong) !important;
+}
+html body .site-page .journey-roastery-photo img:not(#ik-x) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  border-radius: 0 !important;
+  transition: transform 1.4s var(--ik-ease-out);
+}
+html body .site-page .journey-roastery-photo:hover img {
+  transform: scale(1.04);
+}
+html body .site-page .journey-roastery-copy:not(#ik-x) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+  max-width: 560px;
+  padding: 0 !important;
+}
+html body .site-page .journey-roastery-copy h2:not(#ik-x) {
+  margin: 0 !important;
+  font-size: clamp(2.3rem, 4vw, 3.8rem) !important;
+  line-height: 1.02 !important;
+  color: var(--ik-cream) !important;
+}
+html body .site-page .journey-roastery-copy > p:not(.section-kicker):not(#ik-x) {
+  margin: 0 !important;
+  font-size: clamp(16px, 1.3vw, 18px) !important;
+  line-height: 1.7 !important;
+  color: rgba(255, 253, 246, 0.78) !important;
+}
+html body .site-page .journey-roastery-copy .text-link:not(#ik-x) {
+  color: var(--ik-gold) !important;
+}
+
+/* Roast scale: four bean swatches, light to dark */
+html body .site-page .journey-roast-scale {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  margin-top: 6px;
+}
+html body .site-page .journey-roast-scale h3:not(#ik-x) {
+  margin: 0 !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  color: var(--ik-gold) !important;
+}
+html body .site-page .journey-roast-scale ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html body .site-page .journey-roast-scale li:not(#ik-x) {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: var(--ik-cream) !important;
+}
+html body .site-page .journey-roast-swatch {
+  position: relative;
+  width: 30px;
+  height: 40px;
+  border-radius: 50%;
+  transform: rotate(-24deg);
+}
+/* the crease down the middle of a coffee bean */
+html body .site-page .journey-roast-swatch::after {
+  content: "";
+  position: absolute;
+  top: 16%;
+  bottom: 16%;
+  left: 47%;
+  width: 3px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.28);
+}
+html body .site-page .journey-roast-swatch.is-light {
+  background: #b98656;
+}
+html body .site-page .journey-roast-swatch.is-medium {
+  background: #8c5a33;
+}
+html body .site-page .journey-roast-swatch.is-medium-dark {
+  background: #5f3a21;
+}
+html body .site-page .journey-roast-swatch.is-dark {
+  background: #3b2416;
+}
+html body .site-page .journey-roast-scale > p:not(#ik-x) {
+  margin: 0 !important;
+  max-width: 46ch;
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+  color: rgba(255, 253, 246, 0.6) !important;
+}
+
+@media (max-width: 860px) {
+  html body .site-page > section.journey-precision-feature:not(#ik-x) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html body .site-page .journey-roastery-photo {
+    width: calc(100% - 14px);
+    max-width: 380px;
+    margin-left: 14px !important;
+    box-shadow: -14px 14px 0 0 var(--ik-gold-strong) !important;
+  }
+}
+@media (max-width: 420px) {
+  html body .site-page .journey-roast-scale ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 18px;
+  }
+}
+
+/* Homepage photo blocks share the same framed look */
+html body .site-page .home-about-image {
+  box-shadow: -26px 26px 0 0 var(--ik-stone) !important;
+}
+html body .site-page .process-image {
+  box-shadow: 26px 26px 0 0 #ece2c4 !important;
+}
+html body .site-page .market-image {
+  box-shadow: 22px 22px 0 0 var(--ik-stone) !important;
+}
+html body .site-page :is(.home-about-image, .process-image) img {
+  transition: transform 1.4s var(--ik-ease-out) !important;
+}
+html body .site-page :is(.home-about-image, .process-image):hover img {
+  transform: scale(1.045);
+}
+
+/* ------------------------------------------------------------------
+   5. Cards: lift and zoom on hover
+   ------------------------------------------------------------------ */
+html body .site-page
+  :is(
+    .home-story-card,
+    .overview-card,
+    .journey-timeline article,
+    .coffee-collection-card,
+    .about-principle-card,
+    .media-story-card,
+    .services-card
+  ) {
+  transition:
+    transform 0.6s var(--ik-ease-out),
+    box-shadow 0.6s var(--ik-ease-out) !important;
+}
+html body .site-page
+  :is(
+    .home-story-card,
+    .overview-card,
+    .journey-timeline article,
+    .coffee-collection-card,
+    .about-principle-card,
+    .media-story-card,
+    .services-card
+  ):hover {
+  transform: translateY(-6px);
+  box-shadow: var(--ik-shadow) !important;
+}
+html body .site-page
+  :is(.home-story-card, .overview-card, .journey-timeline article, .coffee-collection-card, .media-story-card)
+  img {
+  transition: transform 1.2s var(--ik-ease-out) !important;
+}
+html body .site-page
+  :is(.home-story-card, .overview-card, .journey-timeline article, .coffee-collection-card, .media-story-card):hover
+  img {
+  transform: scale(1.06);
+}
+
+/* Core values: a gold stroke grows across the top of each card */
+html body .site-page .about-principle-card {
+  position: relative;
+  overflow: hidden;
+}
+html body .site-page .about-principle-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 3px;
+  background: var(--ik-gold-strong);
+  transform: scaleX(0.18);
+  transform-origin: left;
+  transition: transform 0.7s var(--ik-ease-out);
+}
+html body .site-page .about-principle-card:hover::before {
+  transform: scaleX(1);
+}
+html body .site-page .about-principle-card > span {
+  font-family: var(--ik-serif) !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: var(--ik-gold-strong) !important;
+}
+
+/* ------------------------------------------------------------------
+   6. About → Our team
+   ------------------------------------------------------------------ */
+html body .site-page .about-team-view > section.team-intro {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) !important;
+}
+html body .site-page .team-intro-visual img {
+  box-shadow: 26px 26px 0 0 var(--ik-stone) !important;
+}
+html body .site-page .team-intro-visual::before {
+  display: none;
+}
+
+/* Founder: a framed portrait slot that is ready for a real photo */
+html body .site-page .team-founder-portrait {
+  max-width: 340px;
+  width: 100%;
+  justify-self: center;
+}
+html body .site-page .team-founder-portrait img,
+html body .site-page .team-founder-monogram {
+  position: relative;
+}
+html body .site-page .team-founder-monogram {
+  background: var(--ik-forest-soft) !important;
+  border: 0 !important;
+}
+html body .site-page .team-founder-monogram span {
+  margin-top: -12% !important;
+}
+
+/* ------------------------------------------------------------------
+   Origin → "Four details that define every Ikamba lot": a lot spec sheet
+   ------------------------------------------------------------------ */
+html body .site-page > section.origin-lot {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(40px, 6vw, 96px);
+  align-items: stretch;
+  padding-block: clamp(72px, 9vw, 128px) !important;
+  background: var(--ik-forest-deep) !important;
+  color: var(--ik-cream);
+}
+html body .site-page .origin-lot-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+html body .site-page .origin-lot-intro h2 {
+  margin: 0 !important;
+  max-width: 12ch;
+  font-size: clamp(2.4rem, 4.2vw, 3.9rem) !important;
+  line-height: 1.02 !important;
+  color: var(--ik-cream) !important;
+  text-align: left !important;
+}
+html body .site-page .origin-lot-intro h2 em {
+  display: block;
+  color: var(--ik-gold) !important;
+}
+html body .site-page .origin-lot-intro > p {
+  max-width: 44ch;
+  margin: 0 !important;
+  font-size: 16px !important;
+  line-height: 1.7 !important;
+  color: rgba(255, 253, 246, 0.72) !important;
+}
+html body .site-page .origin-lot-photo {
+  position: relative;
+  flex: 1;
+  min-height: 260px;
+  margin: 12px 0 0 !important;
+  overflow: hidden;
+  border-radius: 160px 160px var(--ik-radius) var(--ik-radius);
+}
+html body .site-page .origin-lot-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The four facts: a 2 × 2 sheet divided by hairlines */
+html body .site-page .origin-lot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: clamp(40px, 4.5vw, 64px) clamp(32px, 4vw, 56px);
+  align-content: center;
+}
+html body .site-page .origin-lot-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+}
+html body .site-page .origin-lot-icon {
+  display: grid;
+  place-items: center;
+  justify-items: start;
+  margin-bottom: 2px;
+  color: var(--ik-gold);
+}
+html body .site-page .origin-lot-icon svg {
+  width: 26px;
+  height: 26px;
+}
+html body .site-page .origin-lot-cell h3 {
+  margin: 0 !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  color: rgba(255, 253, 246, 0.75) !important;
+}
+html body .site-page .origin-lot-value {
+  margin: 0 0 6px !important;
+  font-family: var(--ik-serif) !important;
+  font-size: clamp(2rem, 2.8vw, 3.1rem) !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+  color: var(--ik-gold) !important;
+}
+html body .site-page .origin-lot-body {
+  margin: auto 0 0 !important;
+  padding-top: 8px;
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+  color: rgba(255, 253, 246, 0.6) !important;
+}
+
+/* Scales */
+html body .site-page .origin-lot-scale {
+  display: grid;
+  gap: 9px;
+}
+html body .site-page .origin-lot-track {
+  position: relative;
+  height: 8px;
+  border-radius: 8px;
+  background: #2b4334;
+}
+html body .site-page .origin-lot-range {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 8px;
+  background: var(--ik-gold);
+  transform-origin: left;
+  animation: ik-grow 1.2s var(--ik-ease-out) both;
+}
+@keyframes ik-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+html body .site-page .origin-lot-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+html body .site-page .origin-lot-scale-labels span {
+  font-size: 11.5px !important;
+  color: rgba(255, 253, 246, 0.45) !important;
+}
+html body .site-page .origin-lot-screen-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 26px;
+}
+html body .site-page .origin-lot-screen-row span {
+  flex: none;
+  border-radius: 50%;
+  background: #2b4334;
+}
+html body .site-page .origin-lot-screen-row span.is-on {
+  border-color: var(--ik-gold);
+  background: var(--ik-gold);
+}
+
+html body .site-page > section.origin-lot > *,
+html body .site-page .origin-lot-cell {
+  min-width: 0;
+}
+@media (max-width: 960px) {
+  html body .site-page > section.origin-lot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html body .site-page .origin-lot-photo {
+    flex: none;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--ik-radius);
+  }
+}
+@media (max-width: 560px) {
+  html body .site-page .origin-lot-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .site-page .origin-lot-range {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   7. Motion preferences
+   ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  html body .site-page .cms-public-section.cms-layout-feature > figure img {
+    animation: none !important;
+  }
+  html body .site-page :is(.cms-public-section, .home-story-card, .overview-card, .journey-timeline article,
+      .coffee-collection-card, .about-principle-card, .media-story-card, .services-card),
+  html body .site-page :is(.cms-public-section, .home-story-card, .overview-card, .journey-timeline article,
+      .coffee-collection-card, .about-principle-card, .media-story-card, .services-card) img {
+    transition: none !important;
+  }
+  html body .site-page :is(.home-story-card, .overview-card, .journey-timeline article, .coffee-collection-card,
+      .about-principle-card, .media-story-card, .services-card):hover,
+  html body .site-page :is(.cms-public-section, .home-story-card, .overview-card, .journey-timeline article,
+      .coffee-collection-card, .media-story-card, .home-about-image, .process-image):hover img {
+    transform: none !important;
+  }
+}
+
+/* ------------------------------------------------------------------
+   8. Small screens
+   ------------------------------------------------------------------ */
+@media (max-width: 860px) {
+  html body .site-page .cms-public-section.cms-layout-panel > figure {
+    aspect-ratio: 4 / 3 !important;
+    border-radius: var(--ik-radius) !important;
+  }
+  html body .site-page .cms-public-section:not(.cms-layout-feature) > figure,
+  html body .site-page .team-intro-visual img {
+    box-shadow: 14px 14px 0 0 var(--ik-stone) !important;
+  }
+  html body .site-page .about-team-view > section.team-intro {
+    grid-template-columns: 1fr !important;
+  }
+  /* Keep every face visible: the label sits under the team photo */
+  html body .site-page .team-intro-visual figcaption {
+    position: static !important;
+    display: grid !important;
+    margin-top: 30px;
+    animation: none !important;
+  }
+  html body .site-page .team-founder-portrait {
+    max-width: 260px;
+  }
+}
+
+/* ==================================================================
+   Checklist pass — "How to avoid AI-looking websites"
+   Each rule below maps to one item of the checklist. Gradients are
+   kept only where they darken a photo so the text on it stays readable.
+   ================================================================== */
+
+/* Avoid gradient backgrounds by default · Avoid decorative squiggles:
+   flat brand colours, no vine-line patterns or contour rings */
+html body .site-footer:not(#ik-x),
+html body .site-page > section.impact-section:not(#ik-x),
+html body .site-page > section.services-markets:not(#ik-x),
+html body .site-page section.partners-showcase:not(#ik-x),
+html body .site-page .contact-form-heading:not(#ik-x) {
+  background: var(--ik-forest-deep) !important;
+}
+html body .site-page > section.about-hero:not(#ik-x),
+html body .site-page .about-team-view > section.team-founder:not(#ik-x) {
+  background: var(--ik-forest) !important;
+}
+html body .site-footer::before,
+html body .site-closing::before,
+html body .site-page .team-org::before,
+html body .site-page .about-hero-photo::after,
+html body .site-page .hero-botanical-mark,
+html body .site-page .team-founder::after {
+  display: none !important;
+}
+html body .site-page .org-root:not(#ik-x) {
+  background: var(--ik-forest) !important;
+}
+html body .site-page .org-root-photo:not(#ik-x) {
+  background: var(--ik-forest-soft) !important;
+}
+html body .ikamba-assistant-launcher:not(#ik-x) {
+  background: var(--ik-forest) !important;
+  color: var(--ik-cream) !important;
+}
+html body .scroll-progress:not(#ik-x),
+html body .site-page.home-page .home-hero::after {
+  background: var(--ik-gold-strong) !important;
+}
+html body .site-page .partnership-option:not(#ik-x) {
+  background: var(--ik-sand) !important;
+}
+html body .site-page .partnership-option.is-selected:not(#ik-x) {
+  background: #ece2c4 !important;
+}
+/* Company profile contents: flat cherries on a flat branch */
+html body .site-page .cp-branch ol::before {
+  background: #7a5434 !important;
+}
+html body .site-page .cp-cherry > i:not(#ik-x) {
+  background: #6f9150 !important;
+}
+html body .site-page :is(.cp-cherry.is-active, .cp-cherry.is-read) > i:not(#ik-x) {
+  background: #c0413a !important;
+}
+
+/* Avoid stacked shades and transparency effects: solid surfaces, no frosted glass */
+html body .site-header :is(.nav-dropdown-menu, .header-contact),
+html body .site-page :is(.button-ghost-new, .header-contact) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body .site-header .nav-dropdown-menu:not(#ik-x) {
+  background: var(--ik-cream) !important;
+}
+
+/* Avoid too many tags and pill-shaped labels */
+html body .site-page .org-card-lead::before,
+html body .site-page .team-intro-visual figcaption:not(#ik-x) {
+  display: none !important;
+}
+html body .site-page .services-markets ul:not(#ik-x) {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 40px !important;
+}
+html body .site-page .services-markets li:not(#ik-x),
+html body .site-page .team-org-stats li:not(#ik-x) {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+html body .site-page .services-markets li:not(#ik-x) {
+  font-family: "Baloo 2", "Manrope", sans-serif !important;
+  font-size: clamp(18px, 1.6vw, 22px) !important;
+  font-weight: 600 !important;
+  color: var(--ik-cream) !important;
+}
+html body .site-page .team-org-stats:not(#ik-x) {
+  gap: 10px 32px !important;
+}
+
+/* Avoid unnecessary numbered sections: values and departments are not a sequence */
+html body .site-page .about-principle-card > span:not(#ik-x),
+html body .site-page .org-branch-label > span:not(#ik-x) {
+  display: none !important;
+}
+
+/* Do not put a border around everything: flat surfaces instead of outlined boxes */
+html body .site-page
+  :is(
+    .journey-timeline article,
+    .about-principle-card,
+    .org-card,
+    .partner-concept-card,
+    .contact-form,
+    .team-founder-monogram,
+    .coffee-collection-card,
+    .coffee-type-card
+  ):not(#ik-x) {
+  border: 0 !important;
+}
+html body .site-page .about-principle-card:not(#ik-x) {
+  box-shadow: none !important;
+}
+
+/* Hero text stays legible over busy photos such as the trade-fair team shot */
+html body .site-page.home-page .home-hero-content :is(h1, .home-hero-copy):not(#ik-x) {
+  text-shadow: 0 2px 22px rgba(8, 18, 12, 0.55);
+}
+
+/* ==================================================================
+   Packaging photos — Ikamba's real retail packs, in place of the mockup
+   ================================================================== */
+html body img[src*="packaging-pack-"] {
+  object-fit: cover;
+  object-position: center;
+}
+
+/* Homepage "Coffee for what comes next": a tall arched frame on a gold mat,
+   shaped for the upright close-up of the pack */
+html body .site-page img.market-image:not(#ik-x) {
+  justify-self: center;
+  width: 100% !important;
+  max-width: 360px;
+  height: auto !important;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: 3 / 4.3;
+  object-fit: cover;
+  object-position: center 55%;
+  filter: none !important;
+  border-radius: 180px 180px var(--ik-radius) var(--ik-radius) !important;
+  box-shadow: 22px 22px 0 0 var(--ik-gold-strong) !important;
+}
+
+/* ==================================================================
+   Section refinements
+   ================================================================== */
+
+/* "What happens next": three readable steps side by side */
+html body .site-page .partnership-next-steps ol:not(#ik-x) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+html body .site-page .partnership-next-steps ol > li:not(#ik-x) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 6px;
+  padding: 16px 16px 18px;
+  border-radius: var(--ik-radius-sm, 14px);
+  background: var(--ik-sand);
+}
+html body .site-page .partnership-next-steps ol > li > div {
+  gap: 6px;
+}
+html body .site-page .partnership-next-steps strong {
+  color: var(--ik-forest-deep);
+  font-family: "Baloo 2", var(--font-display, sans-serif);
+  font-size: 15px;
+  line-height: 1.2;
+}
+html body .site-page .partnership-next-steps small {
+  color: #5d6a5f;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+@media (max-width: 760px) {
+  html body .site-page .partnership-next-steps ol:not(#ik-x) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Media journal: use the full content width */
+html body .site-page .media-blog:not(#ik-x) {
+  width: 100%;
+  max-width: none;
+}
+
+/* Partnerships: one clear note about the sample profiles, and no
+   admin-facing hints on the public page */
+html body .site-page .partner-concept-disclaimer,
+html body .site-page .partner-concept-footer small {
+  display: none !important;
+}
+html body .site-page .partner-concept-footer:not(#ik-x) {
+  justify-content: center;
+}
+
+/* Coffee formats: title, text and link line up across all four cards */
+html body .site-page .coffee-collection-copy > small:not(#ik-x) {
+  margin-top: 18px !important;
+}
+html body .site-page .coffee-collection-copy > p:not(.coffee-collection-label) {
+  min-height: 3.1em;
+}
+
+/* Services: every "Explore service" link sits on the same line */
+html body .site-page .services-card:not(#ik-x) {
+  display: flex;
+  flex-direction: column;
+}
+html body .site-page .services-card .services-card-action {
+  margin-top: auto !important;
+  padding-top: 14px;
+}
+
+/* ==================================================================
+   Photo quality: true colours, crisp slides
+   ================================================================== */
+
+/* Show every photo in its real colours (older rules muted them) */
+html body .site-page :is(
+    .home-hero > img,
+    .home-hero-slide-image,
+    .page-hero-image > img,
+    .page-hero > img,
+    .process-image img,
+    .market-image,
+    .split-feature img,
+    .coffee-cta img,
+    .coffee-page-closing > img,
+    .cms-public-section > figure > img
+  ):not(#ik-x) {
+  filter: none !important;
+}
+
+/* Home slides: all photos stay loaded and cross-fade, so there is no dark
+   flash between slides; a gentle drift instead of a heavy zoom keeps
+   them sharp */
+html body .site-page.home-page .home-hero-visual > .home-hero-slide-image:not(#ik-x) {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.015);
+  transition:
+    opacity 1.4s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 1.4s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: none !important;
+  will-change: opacity, transform;
+  backface-visibility: hidden;
+}
+html body .site-page.home-page .home-hero-visual > .home-hero-slide-image.is-active:not(#ik-x) {
+  z-index: 1;
+  opacity: 1;
+  animation: ik-hero-drift 7s cubic-bezier(0.25, 0.1, 0.25, 1) both !important;
+}
+@keyframes ik-hero-drift {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1.015);
+  }
+}
+
+/* Lighter shading: the photo carries the slide, the text keeps its shadow */
+html body .site-page.home-page .home-hero-shade:not(#ik-x) {
+  background:
+    linear-gradient(90deg, rgba(12, 26, 18, 0.7) 0%, rgba(12, 26, 18, 0.32) 42%, rgba(12, 26, 18, 0) 70%),
+    linear-gradient(0deg, rgba(12, 26, 18, 0.62) 0%, rgba(12, 26, 18, 0) 38%) !important;
+}
+html body .site-page.inner-page > .page-hero .page-hero-overlay:not(#ik-x) {
+  background:
+    linear-gradient(90deg, rgba(12, 26, 18, 0.78) 0%, rgba(12, 26, 18, 0.36) 50%, rgba(12, 26, 18, 0.04) 85%),
+    linear-gradient(0deg, rgba(12, 26, 18, 0.55) 0%, rgba(12, 26, 18, 0) 45%) !important;
+}
+html body .site-page.inner-page > .page-hero > div:last-child :is(h1, p):not(#ik-x) {
+  text-shadow: 0 2px 22px rgba(8, 18, 12, 0.5);
+}
+
+/* Banner photos: the slow zoom ends at full size, so the photo settles sharp */
+html body .site-page.inner-page > .page-hero > img:not(#ik-x) {
+  animation:
+    ik-hero-fade 1.2s var(--ik-ease) both,
+    ik-hero-drift 9s cubic-bezier(0.25, 0.1, 0.25, 1) both !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body .site-page.home-page .home-hero-visual > .home-hero-slide-image:not(#ik-x),
+  html body .site-page.home-page .home-hero-visual > .home-hero-slide-image.is-active:not(#ik-x),
+  html body .site-page.inner-page > .page-hero > img:not(#ik-x) {
+    transform: none;
+    transition: none;
+    animation: none !important;
+  }
+}
+/* A soft shade under the menu on every slide, and a deeper one on the busy
+   trade-fair photo so its headline reads cleanly */
+html body .site-page.home-page .home-hero-shade:not(#ik-x) {
+  background:
+    linear-gradient(180deg, rgba(12, 26, 18, 0.55) 0%, rgba(12, 26, 18, 0) 20%),
+    linear-gradient(90deg, rgba(12, 26, 18, 0.7) 0%, rgba(12, 26, 18, 0.32) 42%, rgba(12, 26, 18, 0) 70%),
+    linear-gradient(0deg, rgba(12, 26, 18, 0.62) 0%, rgba(12, 26, 18, 0) 38%) !important;
+  transition: background 1.2s ease;
+}
+html body .site-page.home-page .home-hero:has(.home-hero-slide-image.is-active[src*="partnership-handshake"]) .home-hero-shade:not(#ik-x) {
+  background:
+    linear-gradient(180deg, rgba(12, 26, 18, 0.6) 0%, rgba(12, 26, 18, 0) 22%),
+    linear-gradient(90deg, rgba(12, 26, 18, 0.86) 0%, rgba(12, 26, 18, 0.55) 40%, rgba(12, 26, 18, 0.05) 72%),
+    linear-gradient(0deg, rgba(12, 26, 18, 0.7) 0%, rgba(12, 26, 18, 0) 40%) !important;
+}
+
+/* Landscape group photos (the team at the expo booth, partner meetings):
+   the arched frame takes the photo's own 4:3 shape so nobody is cut off
+   at the sides */
+html body .site-page .cms-public-section:is(.cms-layout-editorial, .cms-layout-reverse)
+  > figure:has(> img:is([src*="team-expo-booth"], [src*="partnership-handshake"])):not(#ik-x) {
+  aspect-ratio: 4 / 3;
+  align-self: center;
+  border-radius: 140px 140px var(--ik-radius) var(--ik-radius) !important;
+}
+html body .site-page .cms-public-section
+  > figure > img:is([src*="team-expo-booth"], [src*="partnership-handshake"]):not(#ik-x) {
+  object-position: 50% 40%;
+}

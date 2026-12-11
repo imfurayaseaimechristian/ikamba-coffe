@@ -2,8 +2,9 @@ import { ArrowRight, Coffee, MessageSquareText, PackageCheck, Store } from "luci
 import { useState, type FormEvent } from "react";
 import { cmsInquiryInterests, type CmsInquiryInterest } from "@/lib/cms-types";
 import { submitCmsInquiry } from "@/lib/cms-server";
+import { textData, tx } from "@/lib/site-text";
 
-const partnershipOptions = [
+const partnershipOptions = textData("inquiry.partnershipOptions", [
   {
     interest: "Wholesale & supply",
     title: "Coffee supply",
@@ -22,13 +23,13 @@ const partnershipOptions = [
     detail: "A considered fit for your brand",
     Icon: PackageCheck,
   },
-] as const;
+] as const);
 
-const responseSteps = [
+const responseSteps = textData("inquiry.responseSteps", [
   ["01", "Share the essentials", "Tell us about your market and what you need."],
   ["02", "Find the right fit", "Choose a coffee format that suits your goals."],
   ["03", "Talk through next steps", "Our team will follow up by email."],
-] as const;
+] as const);
 
 export type PartnershipInquiryContent = {
   eyebrow?: string;
@@ -98,19 +99,19 @@ export function PartnershipInquiry({
     >
       <div className="partnership-copy">
         <p className="section-kicker">
-          {content?.eyebrow || (compact ? "Get in touch" : "Work with Ikamba")}
+          {content?.eyebrow || (compact ? tx("inquiry.c49bb4", "Get in touch") : tx("inquiry.6a6717", "Work with Ikamba"))}
         </p>
         <h2>
           {content?.title ||
             (compact
-              ? "Tell us how we can reach you."
-              : "From one conversation to a lasting coffee partnership.")}
+              ? tx("inquiry.74102c", "Tell us how we can reach you")
+              : tx("inquiry.5b59da", "From one conversation to a lasting coffee partnership"))}
         </h2>
         <p>
           {content?.body ||
             (compact
-              ? "Share a few details and our team will be in touch."
-              : "Whether you need coffee supply, a retail format or a long-term distribution partner, our team will shape a clear next step around your market.")}
+              ? tx("inquiry.9d279a", "Share a few details and our team will be in touch.")
+              : tx("inquiry.b1da78", "Whether you need coffee supply, a retail format or a long-term distribution partner, our team will shape a clear next step around your market."))}
         </p>
         {!compact && (
           <div className="partnership-options" aria-label="Partnership opportunities">
@@ -130,7 +131,7 @@ export function PartnershipInquiry({
           </div>
         )}
         <div className="partnership-next-steps">
-          <p>What happens next</p>
+          <p>{tx("inquiry.51ecc5", "What happens next")}</p>
           <ol>
             {responseSteps.map(([number, title, description]) => (
               <li key={number}>
@@ -144,18 +145,18 @@ export function PartnershipInquiry({
           </ol>
         </div>
         <div className="partnership-contact-details">
-          <p>Contact Ikamba</p>
+          <p>{tx("inquiry.41f585", "Contact Ikamba")}</p>
           <ul>
             <li>
-              <span>Phone</span>
+              <span>{tx("inquiry.77064d", "Phone")}</span>
               <a href={`tel:${contactPhone.replace(/[^\d+]/g, "")}`}>{contactPhone}</a>
             </li>
             <li>
-              <span>Email</span>
+              <span>{tx("inquiry.84add5", "Email")}</span>
               <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
             </li>
             <li>
-              <span>Address</span>
+              <span>{tx("inquiry.d70f93", "Address")}</span>
               <address>{contactAddress}</address>
             </li>
           </ul>
@@ -170,21 +171,19 @@ export function PartnershipInquiry({
             <MessageSquareText size={19} aria-hidden="true" />
           </span>
           <div>
-            <p>{content?.formEyebrow || (compact ? "GENERAL ENQUIRY" : "PARTNERSHIP ENQUIRY")}</p>
+            <p>{content?.formEyebrow || (compact ? tx("inquiry.e7c424", "GENERAL ENQUIRY") : tx("inquiry.7e2e24", "PARTNERSHIP ENQUIRY"))}</p>
             <h3>
               {content?.formTitle ||
-                (compact ? "Tell us what you have in mind." : "Let's find the right fit.")}
+                (compact ? tx("inquiry.1d4e96", "Tell us what you have in mind") : tx("inquiry.8c9a8b", "Let's find the right fit"))}
             </h3>
-            <span>{content?.formBody || "Share a few details and our team will be in touch."}</span>
+            <span>{content?.formBody || tx("inquiry.9d279a", "Share a few details and our team will be in touch.")}</span>
           </div>
         </div>
         <label>
-          Full name
-          <input name="name" required maxLength={120} placeholder="Your name" autoComplete="name" />
+          {tx("inquiry.eeb692", "Full name")}<input name="name" required maxLength={120} placeholder="Your name" autoComplete="name" />
         </label>
         <label>
-          Work email
-          <input
+          {tx("inquiry.432057", "Work email")}<input
             name="email"
             type="email"
             required
@@ -194,7 +193,7 @@ export function PartnershipInquiry({
           />
         </label>
         <label>
-          Company name {compact ? <span className="contact-field-optional">Optional</span> : null}
+          {tx("inquiry.4bd18f", "Company name ")}{compact ? <span className="contact-field-optional">{tx("inquiry.0c6c41", "Optional")}</span> : null}
           <input
             name="organization"
             required={!compact}
@@ -206,8 +205,7 @@ export function PartnershipInquiry({
         {!compact && (
           <>
             <label>
-              Country
-              <input
+              {tx("inquiry.d523eb", "Country")}<input
                 name="country"
                 required
                 maxLength={100}
@@ -216,13 +214,13 @@ export function PartnershipInquiry({
               />
             </label>
             <label>
-              Estimated order volume <span className="contact-field-optional">Optional</span>
+              {tx("inquiry.e7d5fa", "Estimated order volume ")}<span className="contact-field-optional">{tx("inquiry.0c6c41", "Optional")}</span>
               <input name="orderVolume" maxLength={120} placeholder="Share an estimate if known" />
             </label>
           </>
         )}
         <label>
-          {compact ? "How can we help?" : "Partnership interest"}
+          {compact ? tx("inquiry.d99615", "How can we help?") : tx("inquiry.1c810c", "Partnership interest")}
           <select
             name="interest"
             value={interest}
@@ -239,8 +237,7 @@ export function PartnershipInquiry({
           </select>
         </label>
         <label className="contact-form-message">
-          Message
-          <textarea
+          {tx("inquiry.68f414", "Message")}<textarea
             name="message"
             rows={5}
             required
@@ -252,11 +249,11 @@ export function PartnershipInquiry({
         {(inquiryError || inquirySent) && (
           <p className={inquiryError ? "contact-error" : "contact-success"} role="status">
             {inquiryError ||
-              "Thank you. Your message has reached the Ikamba team and is in the inquiry inbox."}
+              tx("inquiry.0148fc", "Thank you. Your message has reached the Ikamba team and is in the inquiry inbox.")}
           </p>
         )}
         <button type="submit" className="button-primary-new" disabled={submitting}>
-          {submitting ? "Sending…" : "Send inquiry"} <ArrowRight size={18} />
+          {submitting ? tx("inquiry.cf7655", "Sending…") : tx("inquiry.4abca9", "Send inquiry")} <ArrowRight size={18} />
         </button>
       </form>
     </section>

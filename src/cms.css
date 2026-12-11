@@ -36,7 +36,7 @@
   border-radius: 14px 14px 14px 4px;
   background: #e9f0e8;
   color: var(--cms-green);
-  font-family: "Instrument Serif", serif;
+  font-family: "Baloo 2", "Manrope", sans-serif;
   font-size: 26px;
   font-style: italic;
 }
@@ -204,7 +204,7 @@
 }
 .cms-page-heading h1 {
   margin: 7px 0 5px;
-  font-family: "Instrument Serif", serif;
+  font-family: "Baloo 2", "Manrope", sans-serif;
   font-size: 36px;
   font-weight: 400;
   letter-spacing: -0.02em;
@@ -297,7 +297,7 @@
 }
 .cms-connection-card h2 {
   margin: 7px 0;
-  font-family: "Instrument Serif", serif;
+  font-family: "Baloo 2", "Manrope", sans-serif;
   font-size: 26px;
   font-weight: 400;
 }
@@ -343,7 +343,7 @@
 }
 .cms-welcome-band h2 {
   margin: 8px 0 5px;
-  font-family: "Instrument Serif", serif;
+  font-family: "Baloo 2", "Manrope", sans-serif;
   font-size: 30px;
   font-weight: 400;
 }
@@ -357,7 +357,7 @@
   z-index: 1;
   margin-right: 40px;
   color: rgba(231, 220, 172, 0.35);
-  font-family: "Instrument Serif", serif;
+  font-family: "Baloo 2", "Manrope", sans-serif;
   font-size: 74px;
   font-style: italic;
 }
@@ -397,7 +397,7 @@
 }
 .cms-stat-card strong {
   margin-top: 13px;
-  font-family: "Instrument Serif", serif;
+  font-family: "Baloo 2", "Manrope", sans-serif;
   font-size: 28px;
   font-weight: 400;
 }
@@ -426,7 +426,7 @@
 }
 .cms-panel-heading h3 {
   margin: 6px 0 0;
-  font-family: "Instrument Serif", serif;
+  font-family: "Baloo 2", "Manrope", sans-serif;
   font-size: 21px;
   font-weight: 400;
 }
@@ -636,7 +636,7 @@
 }
 .cms-editor-empty h2 {
   margin: 13px 0 5px;
-  font-family: "Instrument Serif", serif;
+  font-family: "Baloo 2", "Manrope", sans-serif;
   font-size: 24px;
   font-weight: 400;
 }
@@ -659,7 +659,7 @@
 }
 .cms-form-top h2 {
   margin: 5px 0 0;
-  font-family: "Instrument Serif", serif;
+  font-family: "Baloo 2", "Manrope", sans-serif;
   font-size: 25px;
   font-weight: 400;
 }
@@ -872,7 +872,7 @@
 .cms-media-empty h3 {
   margin: 12px 0 0;
   color: #536357;
-  font-family: "Instrument Serif", serif;
+  font-family: "Baloo 2", "Manrope", sans-serif;
   font-size: 21px;
   font-weight: 400;
 }
@@ -909,7 +909,7 @@
 }
 .cms-ai-intro h2 {
   margin: 5px 0;
-  font-family: "Instrument Serif", serif;
+  font-family: "Baloo 2", "Manrope", sans-serif;
   font-size: 25px;
   font-weight: 400;
 }
@@ -1048,7 +1048,7 @@
   border-radius: 50%;
   background: #e7e8d8;
   color: #3d6546;
-  font-family: "Instrument Serif", serif;
+  font-family: "Baloo 2", "Manrope", sans-serif;
   font-size: 19px;
   font-style: italic;
 }
@@ -1073,8 +1073,7 @@
   z-index: 1;
   color: #92947f;
   font:
-    8px "Space Mono",
-    monospace;
+    8px "Manrope", sans-serif;
   white-space: nowrap;
 }
 .cms-local-label {
@@ -1305,8 +1304,7 @@
   margin: 7px 0 5px;
   color: #2f352b;
   font:
-    400 32px "Instrument Serif",
-    serif;
+    400 32px "Baloo 2", "Manrope", sans-serif;
 }
 .cms-analytics-heading p {
   margin: 0;
@@ -1355,8 +1353,7 @@
 .cms-analytics-stat strong {
   color: #304c36;
   font:
-    400 30px "Instrument Serif",
-    serif;
+    400 30px "Baloo 2", "Manrope", sans-serif;
 }
 .cms-analytics-grid {
   display: grid;
@@ -1372,8 +1369,7 @@
   border: 1px solid #e6e9e1;
   color: #778273;
   font:
-    8px "Space Mono",
-    monospace;
+    8px "Manrope", sans-serif;
   white-space: nowrap;
 }
 .cms-analytics-chart {
@@ -1407,8 +1403,7 @@
   margin-top: 9px;
   color: #92998e;
   font:
-    8px "Space Mono",
-    monospace;
+    8px "Manrope", sans-serif;
 }
 .cms-analytics-empty {
   display: grid;
@@ -1447,8 +1442,7 @@
 .cms-analytics-page-label strong {
   color: #334e38;
   font:
-    700 9px "Space Mono",
-    monospace;
+    700 9px "Manrope", sans-serif;
 }
 .cms-analytics-bar {
   height: 4px;
@@ -1584,8 +1578,7 @@
   margin: 4px 0 3px;
   color: #2f352b;
   font:
-    400 26px / 1.1 "Instrument Serif",
-    serif;
+    400 26px / 1.1 "Baloo 2", "Manrope", sans-serif;
 }
 .cms-inbox-summary p {
   margin: 0;
@@ -1607,8 +1600,7 @@
 }
 .cms-inbox-count strong {
   font:
-    400 21px / 1 "Instrument Serif",
-    serif;
+    400 21px / 1 "Baloo 2", "Manrope", sans-serif;
 }
 .cms-inbox-count span {
   margin-top: 3px;
@@ -1648,8 +1640,7 @@
 .cms-inbox-list-heading span {
   color: #899488;
   font:
-    9px "Space Mono",
-    monospace;
+    9px "Manrope", sans-serif;
 }
 .cms-inquiry-item {
   display: grid;
@@ -1909,8 +1900,7 @@
   margin: 4px 0 3px;
   color: #344638;
   font:
-    400 29px / 1.1 "Instrument Serif",
-    serif;
+    400 29px / 1.1 "Baloo 2", "Manrope", sans-serif;
 }
 .cms-login-heading p {
   margin: 0;
@@ -2061,8 +2051,7 @@
 .cms-analytics-device-heading strong {
   color: #304c36;
   font:
-    400 20px "Instrument Serif",
-    serif;
+    400 20px "Baloo 2", "Manrope", sans-serif;
 }
 .cms-analytics-device-bar {
   height: 5px;
@@ -2128,8 +2117,7 @@
   margin: 5px 0;
   color: #344638;
   font:
-    400 26px "Instrument Serif",
-    serif;
+    400 26px "Baloo 2", "Manrope", sans-serif;
 }
 
 .cms-navigation-editor .cms-panel-heading p {
@@ -2164,8 +2152,7 @@
 .cms-navigation-order {
   color: #8a968a;
   font:
-    10px "Space Mono",
-    monospace;
+    10px "Manrope", sans-serif;
 }
 
 .cms-navigation-visibility {
@@ -2202,8 +2189,7 @@
   margin: 0;
   color: #344638;
   font:
-    400 26px "Instrument Serif",
-    serif;
+    400 26px "Baloo 2", "Manrope", sans-serif;
 }
 
 .cms-navigation-empty p {
@@ -2765,8 +2751,7 @@
   margin: 6px 0 4px;
   color: #2e4635;
   font:
-    400 24px/1.1 "Instrument Serif",
-    serif;
+    400 24px/1.1 "Baloo 2", "Manrope", sans-serif;
 }
 
 .cms-home-hero-heading p,
@@ -2912,8 +2897,7 @@
   margin: 5px 0 4px;
   color: #2e4635;
   font:
-    400 24px/1.1 "Instrument Serif",
-    serif;
+    400 24px/1.1 "Baloo 2", "Manrope", sans-serif;
 }
 
 .cms-body-editor-heading p {
@@ -3074,4 +3058,995 @@
   .cms-body-image-fields > .cms-field-upload {
     width: 100%;
   }
+}
+
+/* ==================================================================
+   Content Studio · clarity pass
+   Bigger type, searchable grouped lists, visual image tools and the
+   "Website images" manager.
+   ================================================================== */
+
+/* ---------- readable type everywhere ---------- */
+.cms-shell .cms-nav-item {
+  min-height: 42px;
+  font-size: 13.5px;
+}
+.cms-shell .cms-nav-heading {
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+}
+.cms-shell .cms-page-heading p {
+  max-width: 640px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.cms-shell .cms-field > span,
+.cms-shell .cms-field > label {
+  color: #3c5042;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.cms-shell .cms-field input,
+.cms-shell .cms-field select,
+.cms-shell .cms-field textarea {
+  min-height: 44px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.cms-shell .cms-field textarea {
+  min-height: 120px;
+}
+.cms-shell .cms-field input:focus,
+.cms-shell .cms-field select:focus,
+.cms-shell .cms-field textarea:focus {
+  border-color: #6f9a7c;
+  box-shadow: 0 0 0 4px rgba(47, 115, 85, 0.12);
+  outline: none;
+}
+.cms-shell .cms-field-hint {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.cms-shell .cms-form-top h2 {
+  font-size: 30px;
+}
+.cms-shell .cms-primary-button,
+.cms-shell .cms-danger-button,
+.cms-shell .cms-secondary-button {
+  min-height: 42px;
+  font-size: 13px;
+}
+.cms-shell .cms-form-hint {
+  font-size: 12px;
+}
+
+/* sticky save bar so Save is always in reach */
+.cms-shell .cms-record-form .cms-form-actions {
+  position: sticky;
+  z-index: 5;
+  bottom: 0;
+  margin: 18px -24px -24px;
+  padding: 14px 24px;
+  border-top: 1px solid #e6ece3;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+}
+
+/* ---------- list column: sticky, searchable, grouped ---------- */
+.cms-shell .cms-editor-layout {
+  align-items: start;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  gap: 18px;
+}
+.cms-shell .cms-editor-layout > .cms-record-list {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  max-height: calc(100vh - 32px);
+  flex-direction: column;
+}
+.cms-shell .cms-record-list-head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #2d4132;
+  font-size: 14px;
+}
+.cms-x-count {
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #eef3ec;
+  color: #557060;
+  font-size: 11px;
+  font-weight: 700;
+}
+.cms-x-list-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cms-x-list-search {
+  margin: 12px 12px 4px;
+}
+.cms-x-list-chips {
+  padding: 8px 12px 12px;
+  border-bottom: 1px solid #eef1eb;
+}
+.cms-x-list-group-head {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px;
+  border-bottom: 1px solid #eef1eb;
+  background: #f7f9f5;
+  color: #4b6352;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.cms-x-list-group-head small {
+  color: #8a988d;
+  font-size: 11px;
+  letter-spacing: 0;
+}
+.cms-shell .cms-record-item.cms-x-item {
+  display: grid;
+  align-items: center;
+  padding: 10px 14px;
+  gap: 12px;
+  grid-template-columns: 44px minmax(0, 1fr);
+  border-left: 3px solid transparent;
+}
+.cms-shell .cms-record-item.cms-x-item.is-active {
+  border-left-color: var(--cms-green);
+  background: #eef4ec;
+}
+.cms-x-item-thumb {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 10px;
+  background: #eef2ec;
+  color: #8ba08f;
+}
+.cms-x-item-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cms-x-item-text {
+  min-width: 0;
+}
+.cms-shell .cms-x-item .cms-record-item-title {
+  color: #2f4334;
+  font-size: 13px;
+  font-weight: 700;
+}
+.cms-shell .cms-x-item .cms-record-item-meta {
+  margin-top: 4px;
+  color: #849086;
+  font-size: 11.5px;
+}
+
+/* ---------- shared bits ---------- */
+.cms-x-search {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 13px;
+  border: 1px solid #dfe6dc;
+  border-radius: 11px;
+  background: #fff;
+  color: #87978a;
+}
+.cms-x-search:focus-within {
+  border-color: #6f9a7c;
+  box-shadow: 0 0 0 4px rgba(47, 115, 85, 0.1);
+}
+.cms-x-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #22372b;
+  font: 500 14px "Manrope", sans-serif;
+  outline: none;
+}
+.cms-x-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.cms-x-chips button,
+.cms-x-tabs button {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 13px;
+  border: 1px solid #dfe6dc;
+  border-radius: 99px;
+  background: #fff;
+  color: #4b5f50;
+  cursor: pointer;
+  font: 700 12.5px "Manrope", sans-serif;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.cms-x-chips button span,
+.cms-x-tabs button span {
+  color: #96a499;
+  font-size: 11px;
+}
+.cms-x-chips button:hover,
+.cms-x-tabs button:hover {
+  border-color: #b9cbb9;
+  background: #f5f8f3;
+}
+.cms-x-chips button.is-active,
+.cms-x-tabs button.is-active {
+  border-color: #2f6b4b;
+  background: #2f6b4b;
+  color: #fff;
+}
+.cms-x-chips button.is-active span,
+.cms-x-tabs button.is-active span {
+  color: #cfe3d3;
+}
+.cms-x-btn {
+  position: relative;
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 14px;
+  border: 1px solid #d9e2d6;
+  border-radius: 10px;
+  background: #fff;
+  color: #33503d;
+  cursor: pointer;
+  font: 700 13px "Manrope", sans-serif;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    transform 0.15s;
+}
+.cms-x-btn:hover {
+  border-color: #b5c8b5;
+  background: #f4f8f2;
+}
+.cms-x-btn:active {
+  transform: translateY(1px);
+}
+.cms-x-btn:disabled,
+.cms-x-btn.is-busy {
+  cursor: progress;
+  opacity: 0.55;
+}
+.cms-x-btn-primary {
+  border-color: #2f6b4b;
+  background: #2f6b4b;
+  color: #fff;
+}
+.cms-x-btn-primary:hover {
+  border-color: #255a3e;
+  background: #255a3e;
+}
+.cms-x-btn-quiet {
+  border-color: transparent;
+  background: transparent;
+  color: #6b7d6f;
+}
+.cms-x-upload {
+  overflow: hidden;
+}
+.cms-x-upload input {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+.cms-x-icon-btn {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid #e0e7dd;
+  border-radius: 50%;
+  background: #fff;
+  color: #4b5f50;
+  cursor: pointer;
+}
+.cms-x-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: #eef1ea;
+  color: #6a7c6e;
+  font: 800 10.5px "Manrope", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.cms-x-badge.is-custom {
+  background: #f6ecd2;
+  color: #8a6420;
+}
+.cms-x-kicker {
+  color: #7d9583;
+  font: 800 10.5px "Manrope", sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.cms-x-empty {
+  padding: 30px 16px;
+  color: #8a978c;
+  font-size: 13.5px;
+  text-align: center;
+}
+.cms-x-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- image field inside forms ---------- */
+.cms-x-imagefield-body {
+  display: grid;
+  align-items: center;
+  margin-top: 4px;
+  padding: 12px;
+  gap: 18px;
+  grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+  border: 1px solid #e3e9e0;
+  border-radius: 14px;
+  background: #fafbf8;
+}
+.cms-x-imagefield-preview,
+.cms-x-image-thumb {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 11px;
+  aspect-ratio: 4 / 3;
+  background:
+    repeating-conic-gradient(#eef1eb 0 25%, #f7f8f5 0 50%) 0 0 / 18px 18px;
+  color: #9aab9d;
+  cursor: pointer;
+}
+.cms-x-imagefield-preview img,
+.cms-x-image-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+.cms-x-imagefield-hover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: rgba(23, 44, 31, 0.55);
+  color: #fff;
+  font: 700 13px "Manrope", sans-serif;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.cms-x-imagefield-preview:hover .cms-x-imagefield-hover,
+.cms-x-imagefield-preview:focus-visible .cms-x-imagefield-hover,
+.cms-x-image-thumb:hover .cms-x-imagefield-hover,
+.cms-x-image-thumb:focus-visible .cms-x-imagefield-hover {
+  opacity: 1;
+}
+.cms-x-imagefield-preview:hover img,
+.cms-x-image-thumb:hover img {
+  transform: scale(1.04);
+}
+.cms-x-imagefield-side {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 10px;
+}
+.cms-x-imagefield-side p {
+  margin: 0;
+  color: #66776a;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ---------- picker dialog ---------- */
+.cms-x-overlay {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  padding: 28px;
+  place-items: center;
+  background: rgba(20, 33, 25, 0.55);
+  backdrop-filter: blur(4px);
+  animation: cms-x-fade 0.18s ease;
+}
+.cms-x-picker {
+  display: flex;
+  width: min(1080px, 100%);
+  max-height: calc(100vh - 56px);
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 30px 80px rgba(10, 25, 15, 0.35);
+  animation: cms-x-rise 0.22s ease;
+}
+.cms-x-picker-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 22px 24px 8px;
+}
+.cms-x-picker-head h3 {
+  margin: 4px 0 0;
+  color: #22372b;
+  font: 400 30px/1.1 "Baloo 2", "Manrope", sans-serif;
+}
+.cms-x-picker-tools {
+  display: grid;
+  align-items: center;
+  padding: 12px 24px 16px;
+  gap: 12px;
+  grid-template-columns: minmax(220px, 1fr) auto auto;
+  border-bottom: 1px solid #edf1ea;
+}
+.cms-x-tabs {
+  display: flex;
+  gap: 6px;
+}
+.cms-x-picker-grid {
+  display: grid;
+  overflow-y: auto;
+  padding: 18px 24px 24px;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  background: #f8faf6;
+}
+.cms-x-pick {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  padding: 0 0 10px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(30, 50, 35, 0.07);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    transform 0.16s,
+    box-shadow 0.16s,
+    border-color 0.16s;
+}
+.cms-x-pick:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(30, 50, 35, 0.13);
+}
+.cms-x-pick.is-selected {
+  border-color: #2f6b4b;
+}
+.cms-x-pick img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #eef1eb;
+}
+.cms-x-pick-name {
+  overflow: hidden;
+  padding: 9px 11px 0;
+  color: #2f4334;
+  font: 700 12.5px/1.3 "Manrope", sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cms-x-pick-group {
+  padding: 3px 11px 0;
+  color: #93a196;
+  font: 600 11px "Manrope", sans-serif;
+}
+.cms-x-pick-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 50%;
+  background: #2f6b4b;
+  color: #fff;
+  box-shadow: 0 0 0 3px #fff;
+}
+.cms-x-picker-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 24px;
+  border-top: 1px solid #edf1ea;
+  color: #7f8d82;
+  font-size: 12.5px;
+}
+@keyframes cms-x-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cms-x-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+
+/* ---------- Website images manager ---------- */
+.cms-x-images {
+  display: grid;
+  gap: 18px;
+}
+.cms-x-images-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 22px 26px;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 90% 0, rgba(214, 184, 116, 0.28), transparent 45%),
+    linear-gradient(135deg, #1f4a33, #2f6b4b);
+  color: #fff;
+  box-shadow: 0 14px 30px rgba(31, 70, 45, 0.18);
+}
+.cms-x-images-intro strong {
+  font: 400 30px/1.1 "Baloo 2", "Manrope", sans-serif;
+}
+.cms-x-images-intro p {
+  max-width: 620px;
+  margin: 8px 0 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.cms-x-images-intro dl {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+}
+.cms-x-images-intro dl div {
+  min-width: 112px;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.cms-x-images-intro dt {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.cms-x-images-intro dd {
+  margin: 4px 0 0;
+  font: 400 32px/1 "Baloo 2", "Manrope", sans-serif;
+}
+.cms-x-images-tools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.cms-x-images-tools .cms-x-search {
+  flex: 1;
+}
+.cms-x-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #445a4a;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cms-x-toggle input {
+  width: 17px;
+  height: 17px;
+  accent-color: #2f6b4b;
+}
+.cms-x-image-group {
+  padding: 20px;
+  border: 1px solid #e1e8df;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 26px rgba(40, 60, 42, 0.045);
+}
+.cms-x-image-group > header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.cms-x-image-group > header h3 {
+  margin: 0;
+  color: #22372b;
+  font: 400 26px/1 "Baloo 2", "Manrope", sans-serif;
+}
+.cms-x-image-group > header p {
+  margin: 0;
+  color: #85938a;
+  font-size: 13px;
+}
+.cms-x-image-group > header span {
+  margin-left: auto;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: #eef3ec;
+  color: #557060;
+  font-size: 12px;
+  font-weight: 800;
+}
+.cms-x-image-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+.cms-x-image-card {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid #e6ece3;
+  border-radius: 14px;
+  background: #fbfcfa;
+  transition:
+    box-shadow 0.18s,
+    transform 0.18s;
+}
+.cms-x-image-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(30, 50, 35, 0.1);
+}
+.cms-x-image-card.is-hidden {
+  opacity: 0.6;
+}
+.cms-x-image-thumb {
+  border-radius: 0;
+}
+.cms-x-image-thumb .cms-x-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: rgba(255, 255, 255, 0.92);
+}
+.cms-x-image-thumb .cms-x-badge.is-custom {
+  background: #f6ecd2;
+}
+.cms-x-image-none {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: #8a9a8d;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.cms-x-image-meta {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px 4px;
+}
+.cms-x-image-meta strong {
+  overflow: hidden;
+  color: #2b3f30;
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cms-x-image-meta small {
+  overflow: hidden;
+  color: #87958a;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cms-x-image-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 14px;
+}
+.cms-x-image-actions .cms-x-btn {
+  min-height: 34px;
+  padding: 0 11px;
+}
+.cms-x-image-actions .cms-x-btn-primary {
+  flex: 1;
+}
+
+/* ---------- small screens ---------- */
+@media (max-width: 900px) {
+  .cms-shell .cms-editor-layout {
+    grid-template-columns: 1fr;
+  }
+  .cms-shell .cms-editor-layout > .cms-record-list {
+    position: static;
+    max-height: 420px;
+  }
+  .cms-x-imagefield-body {
+    grid-template-columns: 1fr;
+  }
+  .cms-x-picker-tools {
+    grid-template-columns: 1fr;
+  }
+  .cms-x-images-intro {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .cms-x-images-tools {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .cms-x-overlay {
+    padding: 10px;
+  }
+}
+
+/* let the save bar stick to the window while keeping rounded corners */
+.cms-shell .cms-form-panel {
+  overflow: clip;
+}
+.cms-shell .cms-record-form .cms-form-actions {
+  margin: 18px -23px -23px;
+  padding: 14px 23px;
+}
+.cms-x-picker-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: start;
+  grid-auto-rows: max-content;
+}
+.cms-x-pick {
+  align-content: start;
+}
+
+/* ---------- Website text manager ---------- */
+.cms-x-text-group {
+  padding: 0;
+  overflow: hidden;
+}
+.cms-x-text-group-head {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 22px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.cms-x-text-group-head > span:first-child {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.cms-x-text-group-head h3 {
+  margin: 0;
+  color: #22372b;
+  font: 400 25px/1.1 "Baloo 2", "Manrope", sans-serif;
+}
+.cms-x-text-group-head p {
+  margin: 0;
+  color: #85938a;
+  font-size: 13px;
+}
+.cms-x-text-count {
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: #eef3ec;
+  color: #557060;
+  font-size: 12px;
+  font-weight: 800;
+}
+.cms-x-text-group-head svg {
+  color: #6e8273;
+  transition: transform 0.2s;
+}
+.cms-x-text-group.is-open .cms-x-text-group-head svg {
+  transform: rotate(180deg);
+}
+.cms-x-text-group.is-open .cms-x-text-group-head {
+  border-bottom: 1px solid #edf1ea;
+}
+.cms-x-text-list {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px 14px;
+}
+.cms-x-text-row {
+  display: grid;
+  gap: 7px;
+  padding: 12px 12px 14px;
+  border-left: 3px solid transparent;
+  border-radius: 10px;
+  transition: background 0.15s;
+}
+.cms-x-text-row:hover {
+  background: #f8faf6;
+}
+.cms-x-text-row.is-edited {
+  border-left-color: #d5b56a;
+  background: #fffaf0;
+}
+.cms-x-text-row.is-dirty {
+  border-left-color: #2f6b4b;
+  background: #f1f7f1;
+}
+.cms-x-text-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #7b8a7f;
+  font-size: 12px;
+  font-weight: 700;
+}
+.cms-x-text-meta em {
+  font-style: normal;
+}
+.cms-x-text-row input,
+.cms-x-text-row textarea {
+  width: 100%;
+  padding: 10px 13px;
+  border: 1px solid #dde5da;
+  border-radius: 10px;
+  background: #fff;
+  color: #22372b;
+  font: 500 14.5px/1.55 "Manrope", sans-serif;
+  resize: vertical;
+}
+.cms-x-text-row input:focus,
+.cms-x-text-row textarea:focus {
+  border-color: #6f9a7c;
+  box-shadow: 0 0 0 4px rgba(47, 115, 85, 0.12);
+  outline: none;
+}
+.cms-x-text-original {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #8a7448;
+  font-size: 12.5px;
+}
+.cms-x-text-original span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cms-x-text-original .cms-x-btn {
+  min-height: 30px;
+  flex: none;
+}
+.cms-x-savebar {
+  position: sticky;
+  z-index: 20;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: center;
+  padding: 10px 10px 10px 20px;
+  border-radius: 99px;
+  background: #1f3a2b;
+  box-shadow: 0 18px 40px rgba(15, 30, 20, 0.3);
+  color: #e8efe6;
+  font-size: 14px;
+  animation: cms-x-rise 0.2s ease;
+}
+.cms-x-savebar strong {
+  color: #d7c68e;
+}
+.cms-x-savebar .cms-x-btn-quiet {
+  color: #c4d2c6;
+}
+.cms-x-savebar .cms-x-btn-primary {
+  border-color: #d7c68e;
+  background: #d7c68e;
+  color: #1f3a2b;
+}
+
+/* ==================================================================
+   Ikamba brand in the admin: official logo, Baloo 2 + Manrope
+   ================================================================== */
+.cms-shell {
+  font-family: "Manrope", system-ui, sans-serif;
+}
+.cms-shell :is(h1, h2, h3),
+.cms-login-card :is(h1, h2, h3) {
+  font-family: "Baloo 2", "Manrope", sans-serif !important;
+  font-style: normal !important;
+  font-weight: 700;
+  letter-spacing: 0 !important;
+}
+.cms-shell :is(em, i) {
+  font-style: normal;
+}
+.cms-brand {
+  flex-direction: column;
+  align-items: flex-start !important;
+  gap: 4px !important;
+  padding: 2px 10px 20px !important;
+}
+.cms-brand-logo {
+  display: block;
+  width: 132px;
+  height: auto;
+}
+.cms-brand-label {
+  padding-left: 4px;
+  color: #89968a;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.cms-login-logo {
+  display: block;
+  width: 168px;
+  height: auto;
+  margin: 0 auto 26px;
+}
+@media (max-width: 760px) {
+  .cms-brand {
+    flex-direction: row;
+    align-items: center !important;
+    padding-bottom: 10px !important;
+  }
+  .cms-brand-logo {
+    width: 104px;
+  }
+}
+.cms-topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.cms-topbar-logo {
+  display: block;
+  width: 96px;
+  height: auto;
+}
+.cms-topbar-brand .cms-breadcrumb {
+  font-family: "Baloo 2", "Manrope", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cms-ink);
+}
+.cms-topbar-logo + .cms-breadcrumb {
+  padding-left: 14px;
+  border-left: 1px solid var(--cms-line);
+  color: #89968a;
 }

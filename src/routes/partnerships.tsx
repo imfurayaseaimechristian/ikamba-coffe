@@ -9,9 +9,10 @@ import {
 } from "@/components/SiteChrome";
 import { PartnershipInquiry } from "@/components/PartnershipInquiry";
 import { getCmsImageUrl } from "@/lib/cms-media";
-import packageImage from "@/assets/ikamba-package.jpg";
 import { getManagedSection, getRecordLines, getRecordText, type CmsRecord } from "@/lib/cms-types";
 import { getPublicCmsData } from "@/lib/cms-server";
+import { applySiteText, textData, tx } from "@/lib/site-text";
+import { SiteClosing } from "@/components/SiteClosing";
 
 export const Route = createFileRoute("/partnerships")({
   loader: () => getPublicCmsData(),
@@ -36,10 +37,11 @@ export const Route = createFileRoute("/partnerships")({
 
 function PartnershipsPage() {
   const cms = Route.useLoaderData();
+  applySiteText(cms.settings);
   const page = cms.pages.find((item) => item.slug === "/partnerships");
   if (!page) return <RouteUnavailable navigation={cms.navigation} settingsRecord={cms.settings} />;
   const titleLines = getRecordLines(page, "heroTitle", "Build something\nremarkable together.");
-  const heroImageUrl = getCmsImageUrl(page.data["heroImage"]) ?? packageImage;
+  const heroImageUrl = getCmsImageUrl(page.data["heroImage"]) ?? "/images/photos/beans-and-grounds.jpg";
   const partners = cms.testimonials.filter((record) => record.data["type"] === "partner");
   const showcase = getManagedSection(cms.sections, "partnerships-showcase");
   const inquiry = getManagedSection(cms.sections, "partnerships-inquiry");
@@ -60,7 +62,7 @@ function PartnershipsPage() {
       <section className="page-hero page-hero-image partnership-hero">
         <img
           src={heroImageUrl}
-          alt="Ikamba coffee packs prepared for wholesale and retail partners"
+          alt="Coffee beans, fresh grounds and a finished cup"
         />
         <div className="page-hero-overlay" />
         <div>
@@ -107,12 +109,13 @@ function PartnershipsPage() {
           }}
         />
       )}
+      <SiteClosing page="partnerships" settings={cms.settings} />
       <SiteFooter navigation={cms.navigation} settingsRecord={cms.settings} />
     </main>
   );
 }
 
-const partnerConcepts = [
+const partnerConcepts = textData("partnerships.partnerConcepts", [
   {
     name: "Highland Roast Co.",
     focus: "Specialty roaster · Illustrative",
@@ -131,7 +134,7 @@ const partnerConcepts = [
     description: "A sample profile for a retailer considering coffee formats for its market.",
     icon: Store,
   },
-];
+]);
 
 function PartnerConceptCarousel({ emptyMessage }: { emptyMessage: string }) {
   const [isPaused, setIsPaused] = useState(false);
@@ -139,8 +142,7 @@ function PartnerConceptCarousel({ emptyMessage }: { emptyMessage: string }) {
   return (
     <div className={`partner-concept-carousel${isPaused ? " is-paused" : ""}`}>
       <p className="partner-concept-disclaimer">
-        Illustrative partner profiles only — these are placeholders, not current Ikamba partners.
-      </p>
+        {tx("partnerships.814238", "Illustrative partner profiles only — these are placeholders, not current Ikamba partners.")}</p>
       <div
         className="partners-marquee partner-concept-marquee"
         role="region"

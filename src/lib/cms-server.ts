@@ -2,6 +2,7 @@ import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { defaultCmsData, ensureDefaultNavigationItems, getDefaultRecords } from "./cms-defaults";
 import { getPublishedContentAnswer } from "./cms-assistant";
+import type { CmsDatabase } from "./cms-postgres";
 import {
   analyticsDevices,
   cmsCollections,
@@ -20,16 +21,7 @@ import {
   getRecordText,
 } from "./cms-types";
 
-type D1Statement = {
-  bind(...values: unknown[]): D1Statement;
-  first<T>(): Promise<T | null>;
-  all<T>(): Promise<{ results: T[] }>;
-  run(): Promise<unknown>;
-};
-
-type D1Database = {
-  prepare(query: string): D1Statement;
-};
+type D1Database = CmsDatabase;
 
 type R2Bucket = {
   get(
@@ -44,6 +36,10 @@ type R2Bucket = {
 };
 
 type CmsEnvironment = {
+  /** PostgreSQL connection string. When set, it is used instead of D1. */
+  DATABASE_URL?: string;
+  /** Cloudflare Hyperdrive binding in front of PostgreSQL (optional). */
+  IKAMBA_PG?: { connectionString: string };
   IKAMBA_DB?: D1Database;
   IKAMBA_MEDIA?: R2Bucket;
   GEMINI_API_KEY?: string;
@@ -116,7 +112,9 @@ async function getEnvironment() {
   const sessionSecret = environment.CMS_SESSION_SECRET ?? process.env["CMS_SESSION_SECRET"];
   const geminiApiKey = environment.GEMINI_API_KEY ?? process.env["GEMINI_API_KEY"];
   const geminiModel = environment.GEMINI_MODEL ?? process.env["GEMINI_MODEL"];
+  const databaseUrl = environment.DATABASE_URL ?? process.env["DATABASE_URL"];
   return {
+    ...(databaseUrl ? { DATABASE_URL: databaseUrl } : {}),
     ...environment,
     ...(username !== undefined ? { CMS_LOGIN_USERNAME: username } : {}),
     ...(password !== undefined ? { CMS_LOGIN_PASSWORD: password } : {}),
@@ -126,14 +124,44 @@ async function getEnvironment() {
   };
 }
 
-async function getDatabase() {
-  const db = (await getEnvironment()).IKAMBA_DB;
-  if (!db) throw new Error("CMS database is not connected. Configure the IKAMBA_DB D1 binding.");
+function getPostgresUrl(environment: CmsEnvironment) {
+  return environment.IKAMBA_PG?.connectionString || environment.DATABASE_URL?.trim() || "";
+}
+
+async function getDatabase(): Promise<D1Database> {
+  const environment = await getEnvironment();
+  const postgresUrl = getPostgresUrl(environment);
+  if (postgresUrl) {
+    const { getPostgresDatabase } = await import("./cms-postgres");
+    return getPostgresDatabase(postgresUrl, await getRuntimeRequest());
+  }
+  const db = environment.IKAMBA_DB;
+  if (!db)
+    throw new Error(
+      "CMS database is not connected. Set DATABASE_URL to your PostgreSQL connection string.",
+    );
   return db;
 }
 
 async function usesLocalStore() {
-  return import.meta.env.DEV && !(await getEnvironment()).IKAMBA_DB;
+  const environment = await getEnvironment();
+  return import.meta.env.DEV && !getPostgresUrl(environment) && !environment.IKAMBA_DB;
+}
+
+/**
+ * Where uploaded media bytes live: the IKAMBA_MEDIA R2 bucket, or, during
+ * local development without R2, the .local-cms/media folder.
+ */
+async function getMediaBucket(): Promise<R2Bucket | null> {
+  const bucket = (await getEnvironment()).IKAMBA_MEDIA;
+  if (bucket) return bucket;
+  if (!import.meta.env.DEV) return null;
+  const localMedia = await import("./cms-local-media");
+  return {
+    get: (key) => localMedia.getLocalMedia(key),
+    put: (key, value) => localMedia.saveLocalMedia(key, new Uint8Array(value)),
+    delete: (key) => localMedia.deleteLocalMedia(key),
+  };
 }
 
 const cmsSessionCookie = "ikamba_cms_session";
@@ -326,13 +354,13 @@ async function getAllRecords() {
   }
   const db = await getDatabase();
   const count = await db
-    .prepare("SELECT COUNT(*) AS count FROM cms_records")
+    .prepare("SELECT CAST(COUNT(*) AS INTEGER) AS count FROM cms_records")
     .first<{ count: number }>();
-  if (count?.count === 0) {
+  if (Number(count?.count) === 0) {
     for (const record of fromDefaultData()) {
       await db
         .prepare(
-          "INSERT OR IGNORE INTO cms_records (id, collection, slug, status, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+          "INSERT INTO cms_records (id, collection, slug, status, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
         )
         .bind(
           record.id,
@@ -365,7 +393,7 @@ async function getAllRecords() {
     } else {
       await db
         .prepare(
-          "INSERT OR IGNORE INTO cms_records (id, collection, slug, status, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+          "INSERT INTO cms_records (id, collection, slug, status, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
         )
         .bind(
           record.id,
@@ -400,7 +428,7 @@ async function getAllRecords() {
     } else {
       await db
         .prepare(
-          "INSERT OR IGNORE INTO cms_records (id, collection, slug, status, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+          "INSERT INTO cms_records (id, collection, slug, status, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
         )
         .bind(
           record.id,
@@ -430,7 +458,7 @@ async function getAllRecords() {
     } else if (defaultPage && !existingPage) {
       await db
         .prepare(
-          "INSERT OR IGNORE INTO cms_records (id, collection, slug, status, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+          "INSERT INTO cms_records (id, collection, slug, status, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
         )
         .bind(
           defaultPage.id,
@@ -505,7 +533,7 @@ export const getPublicCmsData = createServerFn({ method: "GET" }).handler(async 
   try {
     return asPublicData(await getAllRecords());
   } catch (error) {
-    if (import.meta.env.DEV && error instanceof Error && error.message.includes("IKAMBA_DB")) {
+    if (import.meta.env.DEV && error instanceof Error && error.message.includes("database is not connected")) {
       return defaultCmsData;
     }
     throw error;
@@ -663,9 +691,14 @@ async function requireIdentity() {
   if (email === environment.CMS_BOOTSTRAP_ADMIN?.toLowerCase()) {
     await db
       .prepare(
-        "INSERT INTO cms_records (id, collection, slug, status, data_json, updated_at) VALUES (?, 'users', ?, 'published', ?, datetime('now')) ON CONFLICT(id) DO NOTHING",
+        "INSERT INTO cms_records (id, collection, slug, status, data_json, updated_at) VALUES (?, 'users', ?, 'published', ?, ?) ON CONFLICT(id) DO NOTHING",
       )
-      .bind(`user-${email}`, email, JSON.stringify({ email, role: "admin", name: email }))
+      .bind(
+        `user-${email}`,
+        email,
+        JSON.stringify({ email, role: "admin", name: email }),
+        new Date().toISOString(),
+      )
       .run();
   }
   const row = await db
@@ -984,14 +1017,14 @@ export const trackPublicPageView = createServerFn({ method: "POST" })
     const db = await getDatabase();
     await db
       .prepare(
-        "INSERT INTO cms_analytics_daily (day, path, views) VALUES (?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET views = views + 1",
+        "INSERT INTO cms_analytics_daily (day, path, views) VALUES (?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET views = cms_analytics_daily.views + 1",
       )
       .bind(day, data.path)
       .run();
     if (data.device) {
       await db
         .prepare(
-          "INSERT INTO cms_analytics_devices_daily (day, path, device, views) VALUES (?, ?, ?, 1) ON CONFLICT(day, path, device) DO UPDATE SET views = views + 1",
+          "INSERT INTO cms_analytics_devices_daily (day, path, device, views) VALUES (?, ?, ?, 1) ON CONFLICT(day, path, device) DO UPDATE SET views = cms_analytics_devices_daily.views + 1",
         )
         .bind(day, data.path, data.device)
         .run();
@@ -1026,6 +1059,7 @@ export const getCmsAnalytics = createServerFn({ method: "GET" })
       }
     }
     const lookbackDays = data.days * 2 - 1;
+    const lookbackStart = new Date(Date.now() - lookbackDays * 86_400_000).toISOString().slice(0, 10);
     const [rows, deviceRows] = await Promise.all([
       (async () => {
         if (await usesLocalStore()) {
@@ -1040,8 +1074,8 @@ export const getCmsAnalytics = createServerFn({ method: "GET" })
               )
               .bind(data.date)
           : db.prepare(
-              `SELECT day, path, views FROM cms_analytics_daily WHERE day >= date('now', '-${lookbackDays} days') ORDER BY day, path`,
-            );
+              "SELECT day, path, views FROM cms_analytics_daily WHERE day >= ? ORDER BY day, path",
+            ).bind(lookbackStart);
         const result = await statement.all<{ day: string; path: string; views: number }>();
         return result.results;
       })(),
@@ -1058,8 +1092,8 @@ export const getCmsAnalytics = createServerFn({ method: "GET" })
               )
               .bind(data.date)
           : db.prepare(
-              `SELECT day, path, device, views FROM cms_analytics_devices_daily WHERE day >= date('now', '-${lookbackDays} days') ORDER BY day, path, device`,
-            );
+              "SELECT day, path, device, views FROM cms_analytics_devices_daily WHERE day >= ? ORDER BY day, path, device",
+            ).bind(lookbackStart);
         const result = await statement.all<{
           day: string;
           path: string;
@@ -1451,8 +1485,7 @@ async function saveCmsMediaAsset(
   extension: string,
   bytes: Uint8Array,
 ) {
-  const environment = await getEnvironment();
-  const bucket = environment.IKAMBA_MEDIA;
+  const bucket = await getMediaBucket();
   const localStoreEnabled = await usesLocalStore();
   if (!localStoreEnabled && !bucket)
     throw new Error("Media storage is not connected. Configure the IKAMBA_MEDIA R2 binding.");
@@ -1574,7 +1607,7 @@ export const deleteCmsMedia = createServerFn({ method: "POST" })
       .bind(data.id)
       .first<{ slug: string }>();
     if (!record) throw new Error("Media was not found.");
-    const bucket = (await getEnvironment()).IKAMBA_MEDIA;
+    const bucket = await getMediaBucket();
     if (!bucket)
       throw new Error("Media storage is not connected. Configure the IKAMBA_MEDIA R2 binding.");
     await bucket.delete(record.slug);
@@ -1592,7 +1625,7 @@ export const getStoredPublicMedia = createServerOnlyFn(async (key: string) => {
     const localMedia = await import("./cms-local-media");
     return localMedia.getLocalMedia(key);
   }
-  const bucket = (await getEnvironment()).IKAMBA_MEDIA;
+  const bucket = await getMediaBucket();
   if (!bucket) throw new Error("Media storage is not connected.");
   return bucket.get(key);
 });
